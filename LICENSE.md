@@ -1,6 +1,6 @@
 Giấy phép sử dụng — Con Cat Edit Video
 
-Bản quyền © ConCatEditVideo. Đã giữ mọi quyền.
+Bản quyền © ConCatEditVideo by Lê Đức Nguyên - 0901.443.443. Đã giữ mọi quyền.
 
 Mã nguồn trong kho này được công khai để người dùng tự cài đặt trên máy mình, tự đọc hiểu cách phần mềm
 hoạt động, và tự kiểm tra mã nguồn trước khi chạy. Việc công khai mã nguồn **không** đồng nghĩa với việc

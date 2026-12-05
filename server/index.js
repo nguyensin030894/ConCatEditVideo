@@ -15,6 +15,7 @@ import * as products from './products.js';
 import * as license from './license.js';
 import * as voicesetup from './voicesetup.js';
 import * as devpublish from './devpublish.js';
+import { ensureDesktopShortcut } from './shortcut.js';
 import { importUpload, ensureWave, isProcessing, resumePending } from './media.js';
 import { exportVideo } from './export.js';
 import { FONTS, listFonts, saveFont, saveTextFrame } from './assets.js';
@@ -299,6 +300,7 @@ server.listen(PORT, '127.0.0.1', () => {
   music.removeGenerated();
   // Mở phần mềm là đọc sẵn câu mẫu cho giọng nào còn thiếu; đã đủ thì không nạp bộ giọng.
   previews.prefetch(previews.SAMPLE, store.getSettings().voiceId);
+  ensureDesktopShortcut();
   if (APP_MODE) {
     if (!RESTARTED) openWindow();
     scheduleExit(90000); // cửa sổ không mở được thì cũng không chạy ngầm mãi

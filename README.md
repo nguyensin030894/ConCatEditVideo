@@ -8,7 +8,7 @@ Công cụ dựng video chạy trên máy: viết kịch bản bằng AI theo sk
 
 1. Cài **[Node.js](https://nodejs.org)** (bản LTS) và **[FFmpeg](https://www.gyan.dev/ffmpeg/builds/)** (giải nén rồi thêm thư mục `bin` vào biến môi trường `PATH`).
 2. Trên trang GitHub của repo: nút xanh **Code → Download ZIP**, giải nén ra một thư mục.
-3. Chạy `Chay Tool.bat` một lần để kiểm tra mở được (hoặc tạo shortcut trỏ tới `launch.vbs` để mở không hiện cửa sổ dòng lệnh).
+3. Chạy `Chay Tool.bat` một lần để kiểm tra mở được. Lần chạy đầu này, phần mềm tự tạo sẵn shortcut **Con Cat Edit Video** ngoài Desktop, các lần sau chỉ cần bấm đúp shortcut đó.
 4. Phần mềm hiện khung **Kích hoạt phần mềm** với một mã máy. Gửi mã đó cho người đã chia sẻ phần mềm để xin khóa kích hoạt, dán khóa vào rồi bấm *Kích hoạt*. Mỗi khóa chỉ dùng được trên một máy.
 5. Chưa có khóa vẫn bấm được *Kiểm tra bản cập nhật* ở khung đó để lấy bản mới nhất trước.
 
@@ -87,7 +87,7 @@ Giới hạn của nguồn dữ liệu: ChoCode (gói miễn phí 1.000 lượt/
 
 ## Phiên bản và cập nhật
 
-Số phiên bản nằm cạnh nút **Cài đặt**. Khi file của tool trong thư mục này thay đổi, nút đổi thành **Cập nhật**; bấm vào để lưu dự án, khởi động lại phần máy chủ và nạp bản mới ngay trong cửa sổ đang mở. Đây không phải tải bản mới từ mạng. Số phiên bản và ghi chú nằm trong `package.json`.
+Số phiên bản nằm cạnh nút **Cài đặt**. Có bản mới thì nút đổi thành **Cập nhật**: bấm vào để xem trước nội dung bản mới, xác nhận thì mới lưu dự án, tải bản mới từ GitHub và nạp lại ngay trong cửa sổ đang mở (không cần tắt mở lại). Riêng lúc vừa mở phần mềm (bấm shortcut) mà đã có bản mới trên GitHub: phần mềm tự cập nhật ngay, chỉ hiện một màn hình "đang cập nhật, vui lòng chờ" rồi tự mở phần mềm lên, không cần bấm gì. Số phiên bản và ghi chú nằm trong `package.json`.
 
 ## Quy trình làm video
 

@@ -1,8 +1,9 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.28.2",
+  "version": "1.28.3",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "Tự tạo shortcut ngoài Desktop khi chạy lần đầu; vừa mở phần mềm mà có bản mới thì tự cập nhật luôn, chỉ hiện màn hình chờ rồi tự mở",
     "Bấm nút Cập nhật giờ hiện nội dung bản mới trước, bấm xác nhận mới cài",
     "Mở rộng khối bên trái cho đỡ xuống dòng tên các tab; hiện bản GitHub cạnh nút Đẩy lên GitHub",
     "Đổi tên phần mềm thành Con Cat Edit Video, thêm logo mèo trong giao diện",

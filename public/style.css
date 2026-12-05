@@ -213,6 +213,7 @@ dialog input:not([type=checkbox]):not([type=file]), dialog select, dialog textar
 dialog .row input, dialog .row select { flex: 1; }
 dialog .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
 dialog .end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+dialog .end[hidden] { display: none; }
 
 #menu { position: fixed; z-index: 20; min-width: 190px; padding: 5px; display: flex; flex-direction: column; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #000a; }
 #menu button { text-align: left; border: 0; background: transparent; }

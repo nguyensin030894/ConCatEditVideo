@@ -8,12 +8,19 @@ const dialog = $('#updateDialog');
 let info = null;
 let updating = false;
 
+let firstCheck = true;
+
 async function check() {
   if (updating) return;
   info = await api('/api/version');
   button.textContent = info.available ? `⬇ Cập nhật${info.latest !== info.version ? ` v${info.latest}` : ''} · đang v${info.version}` : `v${info.version}`;
   button.classList.toggle('primary', info.available);
   button.title = info.available ? 'Bấm để cập nhật, không cần tắt mở lại' : 'Đang dùng bản mới nhất. Bấm để kiểm tra lại';
+  // Vừa mở phần mềm lên mà đã có bản mới: tự cập nhật ngay, không chờ người dùng bấm nút.
+  if (firstCheck) {
+    firstCheck = false;
+    if (info.available && info.freshBoot) install(true);
+  }
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,14 +34,16 @@ function showNotes() {
   dialog.showModal();
 }
 
-async function install() {
+async function install(auto) {
   updating = true;
   pause();
   const bar = $('#updateBar');
   const step = (percent, label) => { bar.value = percent; $('#updateStep').textContent = `${label} ${percent}%`; };
-  $('#updateTitle').textContent = `Đang cập nhật lên v${info.latest}`;
+  $('#updateTitle').textContent = auto ? `Đang cập nhật phần mềm lên v${info.latest}, vui lòng chờ…` : `Đang cập nhật lên v${info.latest}`;
+  $('#updateNotes').replaceChildren(...info.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   $('#updateConfirm').hidden = true;
   bar.hidden = false;
+  if (!dialog.open) dialog.showModal();
   try {
     step(10, 'Đang lưu dự án…');
     await save();

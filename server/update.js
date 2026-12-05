@@ -65,7 +65,13 @@ async function cachedRemote() {
   return remoteCache.data;
 }
 
+// Lần đầu /api/version được gọi sau khi tiến trình khởi động (mở phần mềm lần đầu hoặc mở lại sau khi
+// đóng): nếu có bản mới thì giao diện tự cập nhật ngay, không cần người dùng bấm nút.
+let firstStatusCall = true;
+
 export async function status() {
+  const freshBoot = firstStatusCall;
+  firstStatusCall = false;
   let local;
   try {
     const next = readPackage();
@@ -82,6 +88,7 @@ export async function status() {
     notes: useRemote ? (remote.releaseNotes || []) : local.notes,
     available: Boolean(local.changed || useRemote),
     github: remote?.version || null, // bản trên GitHub, để máy phát triển so sánh nhanh với bản đang chạy
+    freshBoot, // true ở lần kiểm tra đầu sau khi mở phần mềm: dùng để tự cập nhật, không cần người dùng bấm nút
   };
 }
 
