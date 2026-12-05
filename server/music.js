@@ -6,7 +6,10 @@ import { ffmpeg, probe } from './ffmpeg.js';
 import { register } from './media.js';
 import { DATA, HttpError, newId, projectDir, listMedia, readJson, writeJson } from './store.js';
 import { cleanLinks, download } from './reference.js';
-import { PYTHON, HOME } from './vieneu.js';
+
+// Lấy âm thanh từ link bằng yt-dlp, dùng venv riêng trên máy phát triển (xem ghi chú trong asr.js).
+const HOME = process.env.TOOL_VIENEU_DIR || 'D:\\iContent\\iContent';
+const PYTHON = path.join(HOME, '.venv', 'Scripts', 'python.exe');
 
 const DIR = path.join(DATA, 'music');
 const LIBRARY = path.join(DIR, 'library.json');

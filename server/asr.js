@@ -6,8 +6,11 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ffmpeg } from './ffmpeg.js';
 import { HttpError, newId, projectDir, listMedia } from './store.js';
-import { PYTHON, HOME } from './vieneu.js';
 
+// Tạo phụ đề bằng faster-whisper, dùng venv riêng trên máy phát triển (tính năng này chưa tách ra
+// để chạy không cần cài gì thêm; giọng đọc đã tách ra, xem voicesetup.js).
+const HOME = process.env.TOOL_VIENEU_DIR || 'D:\\iContent\\iContent';
+const PYTHON = path.join(HOME, '.venv', 'Scripts', 'python.exe');
 const WORKER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'asr_worker.py');
 
 export const isAvailable = () => fs.existsSync(PYTHON);

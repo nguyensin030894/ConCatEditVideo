@@ -13,6 +13,7 @@ import * as music from './music.js';
 import * as studio from './studio.js';
 import * as products from './products.js';
 import * as license from './license.js';
+import * as voicesetup from './voicesetup.js';
 import { importUpload, ensureWave, isProcessing, resumePending } from './media.js';
 import { exportVideo } from './export.js';
 import { FONTS, listFonts, saveFont, saveTextFrame } from './assets.js';
@@ -156,6 +157,8 @@ route('POST', '/api/script', async (req) => ai.writeScript(await jsonBody(req), 
 
 route('GET', '/api/voices', () => voice.listVoices());
 route('GET', '/api/voices/engines', () => voice.engines());
+route('GET', '/api/voicesetup', () => voicesetup.status());
+route('POST', '/api/voicesetup', () => voicesetup.install((step) => notify({ type: 'voicesetup', step })));
 route('POST', '/api/voices/preview', async (req, res) => {
   const b = await jsonBody(req);
   send(res, 200, await previews.get(b.text, b.voiceId), { 'Content-Type': 'audio/mpeg' });

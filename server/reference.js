@@ -5,8 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { DATA, HttpError } from './store.js';
-import { PYTHON, HOME } from './vieneu.js';
 import * as asr from './asr.js';
+
+// Tải video mẫu bằng yt-dlp, dùng venv riêng trên máy phát triển (xem ghi chú tương tự trong asr.js).
+const HOME = process.env.TOOL_VIENEU_DIR || 'D:\\iContent\\iContent';
+const PYTHON = path.join(HOME, '.venv', 'Scripts', 'python.exe');
 
 export const MAX_LINKS = 5;
 const MAX_SECONDS = 20 * 60;

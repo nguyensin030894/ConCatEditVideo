@@ -1,6 +1,6 @@
 # Tool Edit Video
 
-Công cụ dựng video chạy trên máy: viết kịch bản bằng AI theo skill, chuyển thành giọng đọc bằng VoiceStudio, dựng và xuất video.
+Công cụ dựng video chạy trên máy: viết kịch bản bằng AI theo skill, chuyển thành giọng đọc tiếng Việt (tự cài sẵn trong tool), dựng và xuất video.
 
 > Xem **[LICENSE.md](LICENSE.md)**: mã nguồn công khai để cài đặt và tự kiểm tra, không phải để sao chép, phân phối lại hay đưa vào công cụ khác.
 
@@ -27,17 +27,17 @@ Cần có sẵn Node.js và FFmpeg (máy này đã cài).
 - **DeepSeek:** dán API key rồi bấm *Kiểm tra key* (tool tự lấy danh sách model).
 - **Claude CLI / Codex CLI:** bấm *Đăng nhập* (nếu máy chưa cài, tool hỏi để cài bằng npm rồi mở đăng nhập luôn), sau đó bấm *Kết nối CLI*.
 
-**Giọng nói:** cài VoiceStudio từ <https://github.com/debpalash/VoiceStudio/releases/latest> (cần khoảng 10 GB ổ đĩa), mở app VoiceStudio, rồi bấm *Kiểm tra kết nối*.
+**Giọng nói:** mặc định không cần cài gì — nếu trang chính hiện banner "⚠ Chưa có giọng đọc tiếng Việt nào", bấm **🎙️ Cài giọng đọc** (chạy một lần, cần Internet, tự tải một bản Python gọn và gói giọng đọc, không đụng tới Python/app nào khác trên máy). Xong là có ngay các giọng Việt (Adam, Adam bựa...) để dùng, không cần mở thêm app nào.
 
-Trước lần đọc đầu tiên, mở app VoiceStudio → **Model Catalogue**, đọc và chấp nhận giấy phép của `k2-fsa/OmniVoice` và `eustlb/higgs-audio-v2-tokenizer`.
+Muốn thêm giọng khác (tiếng Anh, giọng nhân bản qua VoiceStudio...): cài VoiceStudio từ <https://github.com/debpalash/VoiceStudio/releases/latest> (tùy chọn, cần khoảng 10 GB ổ đĩa), mở app VoiceStudio, rồi vào ⚙ Cài đặt bấm *Kiểm tra kết nối*. Trước lần đọc đầu tiên bằng VoiceStudio, mở app đó → **Model Catalogue**, đọc và chấp nhận giấy phép của `k2-fsa/OmniVoice` và `eustlb/higgs-audio-v2-tokenizer`.
 
 ### Danh sách giọng
 
-- **Adam** (được chọn mặc định) và **Adam bựa** đứng đầu, tiếp theo là các giọng Việt khác. Đây là giọng **VieNeu-TTS**, tool dùng bản đã cài trong iContent Studio (`D:\iContent\iContent`, đổi bằng biến môi trường `TOOL_VIENEU_DIR`). Không cần mở VoiceStudio. Chuyển hoặc gỡ iContent thì các giọng này mất.
-- **Giọng đã lưu trong VoiceStudio**: giọng bạn tự tạo hoặc lưu bên app VoiceStudio (bấm ⟳ để tải lại).
+- **Adam** (được chọn mặc định) và **Adam bựa** đứng đầu, tiếp theo là các giọng Việt khác. Đây là giọng **VieNeu-TTS**, chạy bằng bản Python tool tự cài (nút "Cài giọng đọc" ở banner). Không cần mở VoiceStudio.
+- **Giọng đã lưu trong VoiceStudio**: giọng bạn tự tạo hoặc lưu bên app VoiceStudio (bấm ⟳ để tải lại). Chỉ có khi đã cài VoiceStudio.
 - **Mẫu VoiceStudio**: các giọng nổi bật của VoiceStudio, không mẫu nào thu bằng tiếng Việt. Lần đầu dùng một mẫu sẽ lâu hơn vì phải tạo giọng, và mẫu đó được lưu thành một hồ sơ trong VoiceStudio.
 
-> Lưu ý bản quyền: theo README của VoiceStudio, model giọng mặc định (OmniVoice) chỉ được dùng **phi thương mại** (CC-BY-NC). Nếu video dùng để kiếm tiền, hãy chọn engine có giấy phép phù hợp.
+> Lưu ý bản quyền: nếu dùng thêm giọng của VoiceStudio, theo README của VoiceStudio thì model giọng mặc định (OmniVoice) chỉ được dùng **phi thương mại** (CC-BY-NC). Nếu video dùng để kiếm tiền, hãy chọn engine có giấy phép phù hợp.
 
 ### Đọc nội dung dán vào
 

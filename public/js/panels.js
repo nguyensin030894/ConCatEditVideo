@@ -444,10 +444,10 @@ async function openSettings() {
       <label>API key (chỉ cần khi chạy ở máy khác)</label><input id="vsKey" type="password" autocomplete="off" placeholder="${esc(s.voiceKeyMask)}">
       <div class="row" style="margin-top:8px"><button id="vsTest">Kiểm tra kết nối</button><span class="muted" id="st-vs"></span></div>
       <label class="check"><input id="vsClose" type="checkbox" ${s.closeStudio !== 'off' ? 'checked' : ''}> Đóng phần mềm thì tắt luôn VoiceStudio để giải phóng RAM</label>
-      <p class="muted">Cài từ github.com/debpalash/VoiceStudio rồi mở app trước khi tạo giọng.</p></div>
+      <p class="muted">Tùy chọn: chỉ cần khi muốn thêm giọng khác ngoài giọng tiếng Việt có sẵn (xem banner "Cài giọng đọc" ở trang chính). Cài từ github.com/debpalash/VoiceStudio rồi mở app trước khi tạo giọng.</p></div>
     <div class="box"><b>ChoCode: sản phẩm TikTok Shop</b>
-      <label>API key (lấy ở mục Profile trên chocode.com.vn)</label><input id="ccKey" type="password" autocomplete="off" placeholder="${s.chocodeKeyMask ? `Đã lưu ${esc(s.chocodeKeyMask)} — nhập để thay` : 'Dán API key ChoCode'}">
-      <p class="muted">Dùng cho trang 🔥 Sản phẩm. Tool chỉ gửi key, từ khóa và mã sản phẩm cho ChoCode, không đụng tới cookie TikTok.</p></div>
+      <label>API key</label><input id="ccKey" type="password" autocomplete="off" placeholder="${s.chocodeKeyMask ? `Đã lưu ${esc(s.chocodeKeyMask)} — nhập để thay` : 'Dán API key ChoCode'}">
+      <p class="muted">Tự lấy key: vào <a href="https://chocode.com.vn" target="_blank" rel="noreferrer">chocode.com.vn</a> → đăng ký/đăng nhập → mục Profile → copy API key (gói miễn phí: 10 lượt/phút, 1.000 lượt/tháng). Dùng cho trang 🔥 Sản phẩm. Tool chỉ gửi key, từ khóa và mã sản phẩm cho ChoCode, không đụng tới cookie TikTok.</p></div>
     <div class="end"><button data-close>Đóng</button><button id="setSave" class="primary">Lưu</button></div>`);
   const persist = async () => {
     const json = { deepseekModel: d('#dsModel').value, claudeModel: d('#claudeModel').value, codexModel: d('#codexModel').value, voiceUrl: d('#vsUrl').value, closeStudio: d('#vsClose').checked ? 'on' : 'off' };

@@ -111,6 +111,7 @@ events.onmessage = (m) => {
   if (e.type === 'export') e.tag === 'ai' ? emit('aiExport', e) : exportEvent(e);
   if (e.type === 'narrate') emit('narrate', e);
   if (e.type === 'script') emit('script', e);
+  if (e.type === 'voicesetup') emit('voicesetup', e);
 };
 // Sau khi mất kết nối, đọc lại trạng thái file đang xử lý.
 events.onopen = guard(async () => {

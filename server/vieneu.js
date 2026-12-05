@@ -7,10 +7,16 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ffmpeg, probe } from './ffmpeg.js';
 import { DATA, HttpError, newId } from './store.js';
+import * as pyvoice from './voicesetup.js';
 
-export const HOME = process.env.TOOL_VIENEU_DIR || 'D:\\iContent\\iContent';
-export const PYTHON = path.join(HOME, '.venv', 'Scripts', 'python.exe');
-const PRESETS = path.join(HOME, '.venv', 'Lib', 'site-packages', 'vieneu', 'assets', 'voices_v3_turbo.json');
+// Giọng VieNeu chạy từ một trong hai nơi: bộ Python tool tự cài cho người dùng (xem voicesetup.js),
+// hoặc venv có sẵn trên máy (dành cho máy phát triển, trỏ qua biến môi trường TOOL_VIENEU_DIR).
+const LEGACY_HOME = process.env.TOOL_VIENEU_DIR || 'D:\\iContent\\iContent';
+const LEGACY_PYTHON = path.join(LEGACY_HOME, '.venv', 'Scripts', 'python.exe');
+const LEGACY_PRESETS = path.join(LEGACY_HOME, '.venv', 'Lib', 'site-packages', 'vieneu', 'assets', 'voices_v3_turbo.json');
+const legacyAvailable = () => fs.existsSync(LEGACY_PYTHON);
+const PYTHON = () => (pyvoice.isInstalled() ? pyvoice.PYTHON : LEGACY_PYTHON);
+const PRESETS = () => (pyvoice.isInstalled() ? pyvoice.PRESETS : LEGACY_PRESETS);
 const WORKER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'vieneu_worker.py');
 const PREFIX = 'vn:';
 const FIRST = ['Adam', 'Adam bựa'];
@@ -21,7 +27,7 @@ const MY_DIR = path.join(DATA, 'voices');
 const SAMPLE_SECONDS = 8; // VieNeu chỉ nghe 8 giây đầu của mẫu
 
 export const isVieneu = (voiceId) => voiceId.startsWith(PREFIX) || voiceId.startsWith(MINE);
-export const isAvailable = () => fs.existsSync(PYTHON);
+export const isAvailable = () => pyvoice.isInstalled() || legacyAvailable();
 
 const sampleOf = (voiceId) => {
   const id = voiceId.slice(MINE.length);
@@ -40,7 +46,7 @@ function myVoices() {
 }
 
 export async function addVoice(name, source, start = 0) {
-  if (!isAvailable()) throw new HttpError(400, `Cần bộ giọng VieNeu của iContent Studio tại ${HOME}`);
+  if (!isAvailable()) throw new HttpError(400, 'Chưa có giọng đọc tiếng Việt, hãy bấm "Cài giọng đọc" ở banner phía trên trước.');
   fs.mkdirSync(MY_DIR, { recursive: true });
   const id = newId();
   const file = path.join(MY_DIR, `${id}.wav`);
@@ -77,7 +83,7 @@ export function listVoices() {
 function presetVoices() {
   let presets;
   try {
-    presets = JSON.parse(fs.readFileSync(PRESETS, 'utf8')).presets;
+    presets = JSON.parse(fs.readFileSync(PRESETS(), 'utf8')).presets;
   } catch { return []; }
   const rank = (name) => (FIRST.includes(name) ? FIRST.indexOf(name) : FIRST.length);
   return Object.entries(presets)
@@ -97,7 +103,7 @@ const waiting = new Map();
 let idleTimer = null;
 
 function startWorker() {
-  const child = spawn(PYTHON, ['-I', '-u', '-X', 'utf8', WORKER], {
+  const child = spawn(PYTHON(), ['-I', '-u', '-X', 'utf8', WORKER], {
     stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, HF_HUB_OFFLINE: '1' },
   });
   let log = '';
@@ -158,7 +164,7 @@ function render(job) {
 }
 
 export async function speak(text, voiceId) {
-  if (!listVoices().some((v) => v.id === voiceId)) throw new HttpError(400, `Không tìm thấy giọng này. Hãy bấm ⟳ để tải lại danh sách (bộ giọng VieNeu cần iContent Studio ở ${HOME}).`);
+  if (!listVoices().some((v) => v.id === voiceId)) throw new HttpError(400, 'Không tìm thấy giọng này. Hãy bấm ⟳ để tải lại danh sách.');
   const who = voiceId.startsWith(MINE) ? { ref: sampleOf(voiceId) } : { voice: voiceId.slice(PREFIX.length) };
   const base = path.join(os.tmpdir(), `vieneu-${newId()}`);
   try {
