@@ -20,9 +20,19 @@ import { exportVideo } from './export.js';
 import { FONTS, listFonts, saveFont, saveTextFrame } from './assets.js';
 import { systemFonts, systemFontFile } from './fontindex.js';
 
-const { ROOT, EXPORTS, HttpError } = store;
+const { ROOT, DATA, EXPORTS, HttpError } = store;
 const PORT = Number(process.env.PORT) || 5178;
 const APP_MODE = process.argv.includes('--app');
+
+// Lỗi không bắt được ở đâu đó vẫn phải ghi lại được: ghi thẳng vào file bằng hàm đồng bộ (không qua
+// console, dễ bị mất dòng cuối khi output đang đổ ra file và tiến trình thoát ngay sau đó) rồi mới thoát.
+function fatal(label, e) {
+  try { fs.appendFileSync(path.join(DATA, 'app.log'), `\n[${label}] ${e?.stack || e?.message || e}\n`); } catch { /* không ghi được thì cũng không làm gì hơn được */ }
+  process.exitCode = 1;
+  process.exit(1);
+}
+process.on('uncaughtException', (e) => fatal('Lỗi không bắt được', e));
+process.on('unhandledRejection', (e) => fatal('Promise bị từ chối không ai bắt', e));
 const RESTARTED = process.argv.includes('--restarted'); // khởi động lại sau cập nhật: cửa sổ đã mở sẵn
 const PUBLIC = path.join(ROOT, 'public');
 const URL_APP = `http://127.0.0.1:${PORT}`;
@@ -281,7 +291,7 @@ function openWindow() {
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE' && APP_MODE) { openWindow(); setTimeout(() => process.exit(0), 1500); }
-  else { console.error(e.message); process.exit(1); }
+  else fatal('Lỗi máy chủ', e);
 });
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Tool Edit Video đang chạy tại ${URL_APP}`);

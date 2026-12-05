@@ -1,8 +1,9 @@
 {
   "name": "tool-edit-video",
-  "version": "1.27.2",
+  "version": "1.27.3",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "Sửa lỗi mở phần mềm đôi khi báo lỗi nhưng data\\app.log không ghi rõ lý do",
     "Thêm nút Đẩy lên GitHub (chỉ thấy trên máy phát triển)",
     "Đổi biểu tượng phần mềm",
     "Giọng đọc tiếng Việt tự cài ngay trong tool (nút ở banner), không cần cài VoiceStudio nữa",
