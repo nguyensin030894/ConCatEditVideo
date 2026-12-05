@@ -81,6 +81,7 @@ export async function status() {
     latest: useRemote ? remote.version : local.version,
     notes: useRemote ? (remote.releaseNotes || []) : local.notes,
     available: Boolean(local.changed || useRemote),
+    github: remote?.version || null, // bản trên GitHub, để máy phát triển so sánh nhanh với bản đang chạy
   };
 }
 

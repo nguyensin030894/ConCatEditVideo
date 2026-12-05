@@ -3,12 +3,24 @@
 import { $, api, toast } from './core.js';
 
 const btn = $('#devPublish');
+const ghVersion = $('#devVersion');
 const dialog = $('#dialog');
+
+function showVersion(v) {
+  if (!v) { ghVersion.hidden = true; return; }
+  ghVersion.textContent = `GitHub: v${v}`;
+  ghVersion.hidden = false;
+}
+
+async function refreshVersion() {
+  try { showVersion((await api('/api/version')).github); } catch { /* im lặng, không quan trọng bằng nút chính */ }
+}
 
 async function init() {
   try {
     const { enabled } = await api('/api/devpublish');
     btn.hidden = !enabled;
+    if (enabled) refreshVersion();
   } catch { btn.hidden = true; }
 }
 
@@ -29,6 +41,7 @@ btn.onclick = () => {
       const r = await api('/api/devpublish', { method: 'POST', json: { note } });
       dialog.close();
       toast(`Đã đẩy bản v${r.version} lên GitHub`);
+      showVersion(r.version);
     } catch (e) {
       toast(e.message, true);
       go.disabled = false;
