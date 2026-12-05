@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tool Edit Video</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="lockOverlay" hidden>
+    <div class="lockBox">
+      <strong class="logo">🎬 Studio của tôi</strong>
+      <h2>Kích hoạt phần mềm</h2>
+      <p>Gửi mã máy bên dưới cho người đã chia sẻ phần mềm này cho bạn để xin khóa kích hoạt, rồi dán khóa vào ô dưới.</p>
+      <label>Mã máy của bạn</label>
+      <div class="row"><input id="lockCode" readonly><button id="lockCopy">Chép</button></div>
+      <label>Khóa kích hoạt</label>
+      <div class="row"><input id="lockKey" placeholder="Dán khóa được cấp vào đây" autocomplete="off"><button id="lockActivate" class="primary">Kích hoạt</button></div>
+      <p id="lockStatus" class="muted"></p>
+      <p class="muted">Mỗi khóa chỉ dùng được trên một máy. <button id="lockUpdate" class="ghost">Kiểm tra bản cập nhật</button></p>
+    </div>
+  </div>
+
+  <div id="banner" hidden></div>
+  <header>
+    <strong class="logo">🎬 Studio của tôi</strong>
+    <select id="projectSelect" title="Chọn dự án"></select>
+    <input id="projectName" title="Tên dự án">
+    <button id="newProject">+ Dự án</button>
+    <button id="deleteProject" class="ghost" title="Xóa dự án">🗑</button>
+    <select id="ratio" title="Tỉ lệ khung hình">
+      <option value="9:16">Dọc 9:16</option>
+      <option value="16:9">Ngang 16:9</option>
+      <option value="1:1">Vuông 1:1</option>
+    </select>
+    <span class="grow"></span>
+    <span id="saveState" class="muted"></span>
+    <button id="update" title="Phiên bản">v…</button>
+    <button id="openProducts" title="Sản phẩm TikTok Shop và video review">🔥 Sản phẩm</button>
+    <button id="openSettings">⚙ Cài đặt</button>
+    <button id="openExport" class="primary">⬆ Xuất video</button>
+  </header>
+
+  <div id="productPage" hidden>
+    <div class="row prBar">
+      <input id="prWord" class="grow" placeholder="Tên thương hiệu hoặc sản phẩm, ví dụ: colorkey">
+      <button id="prSearch" class="primary">Tìm (1 lượt)</button>
+      <button id="prRefresh" title="Gọi lại danh sách cho các từ khóa đang theo dõi">⟳ Cập nhật danh sách</button>
+      <span id="prQuota" class="muted"></span>
+      <button id="prClose">✕ Về trang dựng</button>
+    </div>
+    <div class="row prBar" id="prKeywords"></div>
+    <div class="row prBar">
+      <input id="prFilter" placeholder="Lọc theo tên">
+      <select id="prCategory"></select>
+      <select id="prViews">
+        <option value="0">Mọi lượt xem</option>
+        <option value="10000">Từ 10 nghìn xem</option>
+        <option value="100000">Từ 100 nghìn xem</option>
+        <option value="1000000">Từ 1 triệu xem</option>
+      </select>
+      <input id="prRate" type="number" min="0" max="100" placeholder="Hoa hồng từ %">
+      <select id="prSort">
+        <option value="views">Sắp theo lượt xem video</option>
+        <option value="likes">Sắp theo lượt tim</option>
+        <option value="videos">Sắp theo số video</option>
+        <option value="commission">Sắp theo hoa hồng</option>
+        <option value="seen">Mới tìm thấy</option>
+      </select>
+      <label class="check"><input id="prExact" type="checkbox"> Chỉ kết quả khớp từ khóa</label>
+      <span class="grow"></span>
+      <span id="prCount" class="muted"></span>
+    </div>
+    <div class="prNote muted">ChoCode không trả về giá, hoa hồng, lượt bán hay doanh thu. “Hot” ở đây xếp theo lượt xem video review; hoa hồng bạn tự ghi vào từng sản phẩm. <span id="prStatus"></span></div>
+    <div class="prBody"><div id="prList"></div><div id="prDetail"></div></div>
+  </div>
+
+  <main>
+    <aside id="left">
+      <nav class="tabs">
+        <button data-tab="media" class="active">Media</button>
+        <button data-tab="script">Kịch bản AI</button>
+        <button data-tab="voice">Giọng nói</button>
+        <button data-tab="text">Chữ</button>
+        <button data-tab="music">Nhạc</button>
+      </nav>
+
+      <section data-panel="media" class="active">
+        <label class="drop" id="drop">
+          <input type="file" id="fileInput" multiple hidden accept="video/*,audio/*,image/*,.mkv,.mov">
+          <b>+ Tải lên video, ảnh, nhạc</b><span class="muted">bấm hoặc kéo file vào đây</span>
+        </label>
+        <label class="check"><input type="checkbox" id="autoDetach"> Tự tách âm thanh khi thêm video vào timeline</label>
+        <div id="mediaList"></div>
+      </section>
+
+      <section data-panel="script">
+        <label>Skill viết content</label>
+        <div class="row"><select id="skillSelect" class="grow"></select><button id="skillNew" title="Thêm skill">+</button><button id="skillEdit" title="Sửa skill">✎</button></div>
+        <label>AI viết</label>
+        <select id="provider" hidden>
+          <option value="deepseek">DeepSeek API</option>
+          <option value="claude">Claude CLI</option>
+          <option value="codex">Codex CLI</option>
+        </select>
+        <div id="aiPicker"><div id="aiCurrent"></div><div id="aiList" hidden></div></div>
+        <label>Chủ đề video</label>
+        <input id="topic" placeholder="VD: Review tai nghe giá rẻ">
+        <label>Mô tả video</label>
+        <div class="row">
+          <label class="check"><input type="radio" name="sourceMode" value="text" checked> Tự nhập mô tả</label>
+          <label class="check"><input type="radio" name="sourceMode" value="links"> Link video review</label>
+        </div>
+        <textarea id="notes" rows="4" placeholder="Trong video có gì, muốn nhấn mạnh điều gì..."></textarea>
+        <div id="linkBox" hidden>
+          <div id="linkList"></div>
+          <button id="linkAdd" class="wide">＋ Thêm link</button>
+          <p class="muted">Dán link video người khác review sản phẩm (YouTube, TikTok, Facebook…), tối đa 5 link, mỗi video dưới 20 phút. AI nghe, phân tích rồi viết kịch bản mới theo skill đã chọn.</p>
+        </div>
+        <label>Thời lượng đọc (giây)</label>
+        <input id="seconds" type="number" min="1" max="1800" value="60">
+        <p id="secondsHint" class="muted"></p>
+        <button id="generate" class="primary wide">✨ Viết kịch bản</button>
+        <label>Kịch bản (viết liền một đoạn, sửa thoải mái)</label>
+        <textarea id="script" rows="12"></textarea>
+        <button id="toVoice" class="wide">Chuyển sang giọng nói →</button>
+      </section>
+
+      <section data-panel="voice">
+        <div class="step">
+          <h4><i>1</i> Chọn giọng đọc</h4>
+          <div class="row"><select id="voiceSelect" class="grow"></select><button id="voiceReload" title="Tải lại danh sách">⟳</button><button id="voiceDelete" class="ghost" title="Xóa giọng của tôi" hidden>🗑</button></div>
+          <p id="voiceState" class="muted"></p>
+          <label>Tốc độ đọc <b class="speedValue"></b></label>
+          <input type="range" class="voiceSpeed" min="0.7" max="2" step="0.05">
+          <button id="voicePreview" class="wide">▶ Nghe thử giọng này</button>
+          <p class="muted">Câu mẫu: “<span id="sampleText"></span>”</p>
+          <p id="previewState" class="muted"></p>
+        </div>
+        <div class="step">
+          <h4><i>2</i> Tạo giọng từ nội dung</h4>
+          <p class="muted">Đang dùng giọng: <b id="chosenVoice"></b></p>
+          <textarea id="voiceText" rows="9" placeholder="Dán nội dung vào đây..."></textarea>
+          <p class="muted">Dấu phẩy nghỉ ngắn, dấu chấm nghỉ dài hơn, xuống dòng là hết đoạn.</p>
+          <label class="check"><input type="checkbox" id="fitVideo" checked> Không để giọng dài hơn video <b id="fitLength"></b></label>
+          <button id="voiceMake" class="primary wide">🎙 Tạo giọng</button>
+          <progress id="voiceProgress" max="100" value="0" hidden></progress>
+          <div id="draft" hidden>
+            <audio id="draftAudio" preload="auto"></audio>
+            <div class="player">
+              <button id="draftPlay" class="primary" title="Phát / tạm dừng">▶</button>
+              <input type="range" id="draftSeek" min="0" max="1000" value="0" title="Kéo để tua">
+              <span id="draftTime">00:00 / 00:00</span>
+            </div>
+            <p id="draftState" class="muted"></p>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="addSubs" checked> Tự thêm phụ đề theo giọng đọc</label>
+        <details id="subBox" open>
+          <summary>Kiểu phụ đề và xem trước</summary>
+          <div id="subStyle"></div>
+        </details>
+        <div id="draftApply" hidden>
+          <label class="check"><input type="checkbox" id="replaceVoice" checked> Thay giọng đọc và phụ đề tự động cũ</label>
+          <label>Bắt đầu từ</label>
+          <select id="voiceStart"><option value="0">Đầu video</option><option value="playhead">Vị trí con trỏ</option></select>
+          <button id="draftAdd" class="primary wide">＋ Thêm giọng &amp; phụ đề vào timeline</button>
+        </div>
+        <hr>
+        <label>Thêm giọng từ file ghi âm / video khác</label>
+        <input id="cloneName" placeholder="Tên giọng">
+        <input id="cloneFile" type="file" accept="audio/*,video/*,.mkv,.mov">
+        <button id="cloneVoice" class="wide">Nhân bản giọng</button>
+        <p class="muted">Chỉ dùng giọng của chính bạn hoặc người đã đồng ý.</p>
+      </section>
+
+      <section data-panel="music">
+        <label>Lấy âm thanh từ link video</label>
+        <input id="musicLink" type="url" placeholder="Dán link TikTok, YouTube…">
+        <button id="musicGet" class="primary wide">⤓ Lấy âm thanh</button>
+        <p class="muted">Âm thanh trong video người khác thường có bản quyền. Chỉ dùng bản bạn được phép, nếu không video có thể bị tắt tiếng, gỡ hoặc phạt giỏ hàng.</p>
+        <label>Âm lượng khi thêm <b id="musicVolumeValue"></b></label>
+        <input type="range" id="musicVolume" min="0.05" max="1" step="0.05">
+        <label class="check"><input type="checkbox" id="musicFill" checked> Lặp / cắt cho vừa độ dài video</label>
+        <label class="check"><input type="checkbox" id="musicReplace" checked> Thay nhạc nền đang có</label>
+        <div id="musicList"></div>
+      </section>
+
+      <section data-panel="text">
+        <label>Tạo giọng đọc từ chữ</label>
+        <textarea id="ttsText" rows="4" placeholder="Nhập nội dung, mỗi dòng là một câu..."></textarea>
+        <label>Giọng đọc</label>
+        <select id="ttsVoice"></select>
+        <label>Tốc độ đọc <b class="speedValue"></b></label>
+        <input type="range" class="voiceSpeed" min="0.7" max="2" step="0.05">
+        <label>Kiểu chữ</label>
+        <select id="ttsPreset"></select>
+        <label>Bắt đầu từ</label>
+        <select id="ttsStart"><option value="playhead">Vị trí con trỏ</option><option value="0">Đầu video</option></select>
+        <label class="check"><input type="checkbox" id="ttsShow" checked> Hiện chữ chạy theo giọng trên video</label>
+        <button id="ttsMake" class="primary wide">🎙 Tạo giọng + chữ hiệu ứng</button>
+        <hr>
+        <label>Thêm chữ không có giọng</label>
+        <button class="wide" data-text="title">+ Tiêu đề lớn</button>
+        <button class="wide" data-text="sub">+ Phụ đề</button>
+        <button class="wide" data-text="box">+ Chữ có nền</button>
+        <p class="muted">Chữ được thêm tại vị trí con trỏ. Chọn trên dòng thời gian để sửa.</p>
+      </section>
+    </aside>
+
+    <section id="center">
+      <div class="screens">
+        <div id="stage"><canvas id="preview"></canvas></div>
+        <div id="aiPane" hidden>
+          <div class="row"><b class="grow">✨ Video AI</b><button data-ai="close" class="ghost" title="Đóng khung này">✕</button></div>
+          <div data-ai="frame" class="aiFrame">
+            <div class="aiWait"><i></i><p data-ai="step"></p><progress data-ai="bar" max="100"></progress><b data-ai="percent"></b></div>
+            <video data-ai="video" controls playsinline></video>
+          </div>
+          <div class="aiActions">
+            <button data-ai="apply" class="primary" title="Thay timeline bằng bản AI để sửa tiếp">Đưa vào timeline</button>
+            <button data-ai="folder">📂 Mở thư mục</button>
+            <button data-ai="retry">↻ Tạo lại</button>
+          </div>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="toStart" title="Về đầu (Home)">⏮</button>
+        <button id="play" class="primary" title="Phát / dừng (Space)">▶</button>
+        <span id="time">00:00.0 / 00:00.0</span>
+        <span class="channels">
+          <span id="channelIcons"></span>
+          <button id="aiMake" class="primary" title="AI tự thêm phụ đề chạy theo lời, chữ nhấn từ khóa, hiệu ứng rồi render">✨ Tạo video AI</button>
+          <button id="safeFit" title="Đưa chữ vào vùng không bị giao diện kênh che (đang chọn chữ thì chỉ chỉnh chữ đó)">⇲</button>
+        </span>
+      </div>
+    </section>
+
+    <aside id="inspector"></aside>
+  </main>
+
+  <footer>
+    <div class="toolbar">
+      <button id="undo" title="Hoàn tác (Ctrl+Z)">↶</button>
+      <button id="redo" title="Làm lại (Ctrl+Y)">↷</button>
+      <button id="split" title="Cắt tại con trỏ (S)">✂ Cắt</button>
+      <button id="duplicate" title="Nhân đôi (Ctrl+D)">⧉ Nhân đôi</button>
+      <button id="remove" title="Xóa (Delete)">🗑 Xóa</button>
+      <label class="check"><input type="checkbox" id="ripple" checked> Tự dồn clip khi xóa</label>
+      <span class="grow"></span>
+      <span class="muted">Thu phóng</span><input type="range" id="zoom" min="4" max="200" value="40">
+    </div>
+    <div class="timeline">
+      <div id="trackLabels"></div>
+      <div id="tracksScroll"><div id="tracks"><div id="ruler"></div><div id="lanes"></div><div id="playhead"></div></div></div>
+    </div>
+  </footer>
+
+  <dialog id="dialog"></dialog>
+  <dialog id="updateDialog">
+    <h2 id="updateTitle">Đang cập nhật</h2>
+    <ul id="updateNotes"></ul>
+    <progress id="updateBar" max="100" value="0"></progress>
+    <p id="updateStep" class="muted"></p>
+  </dialog>
+  <div id="toasts"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

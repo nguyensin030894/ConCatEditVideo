@@ -1,0 +1,17 @@
+{
+  "name": "tool-edit-video",
+  "version": "1.26.0",
+  "repo": "nguyensin030894/ConCatEditVideo",
+  "releaseNotes": [
+    "Thêm khóa kích hoạt theo máy: máy mới cần khóa do người chia sẻ cấp mới dùng được",
+    "Báo khi chưa cài VoiceStudio kèm nút tải, và nút Cập nhật giờ tự lấy bản mới từ GitHub",
+    "Skill chuyển sang lưu trong thư mục dữ liệu riêng, không bị bản cập nhật ghi đè"
+  ],
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js --app",
+    "serve": "node server/index.js"
+  },
+  "engines": { "node": ">=22" }
+}
