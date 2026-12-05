@@ -292,11 +292,12 @@ export function selectMany(ids) {
 }
 export const selectedIds = () => (state.multi.length ? state.multi : state.selected ? [state.selected] : []);
 export const selectedClips = () => selectedIds().map(clipById).filter(Boolean);
-// Dời hoặc phóng cả nhóm chữ cùng lúc, tính từ vị trí lúc bắt đầu nên khoảng cách giữa các dòng được giữ.
+// Phóng cả nhóm chữ cùng lúc, tính từ độ phóng lúc bắt đầu nên tỉ lệ giữa các dòng được giữ. Còn kéo dời
+// thì đưa cả nhóm về chung đúng một vị trí (kể cả dòng đang lệch chỗ khác), để đồng bộ vị trí cả nhóm.
 export function textGroup(clips) {
-  const from = clips.map((c) => ({ c, x: c.x, py: c.py, scale: c.scale }));
+  const from = clips.map((c) => ({ c, scale: c.scale }));
   return {
-    move(dx, dy) { for (const s of from) Object.assign(s.c, { x: s.x + dx, py: clamp(s.py + dy, 0, 1) }); },
+    move(x, py) { for (const c of clips) Object.assign(c, { x, py: clamp(py, 0, 1) }); },
     zoom(k) { for (const s of from) s.c.scale = Math.round(clamp(s.scale * k, 0.1, 4) * 1000) / 1000; },
   };
 }

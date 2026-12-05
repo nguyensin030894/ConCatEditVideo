@@ -1,8 +1,9 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.28.3",
+  "version": "1.28.4",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "Chọn toàn bộ chữ/phụ đề rồi kéo lại vị trí: cả nhóm (kể cả dòng đang lệch chỗ khác) về chung đúng một vị trí",
     "Tự tạo shortcut ngoài Desktop khi chạy lần đầu; vừa mở phần mềm mà có bản mới thì tự cập nhật luôn, chỉ hiện màn hình chờ rồi tự mở",
     "Bấm nút Cập nhật giờ hiện nội dung bản mới trước, bấm xác nhận mới cài",
     "Mở rộng khối bên trái cho đỡ xuống dòng tên các tab; hiện bản GitHub cạnh nút Đẩy lên GitHub",

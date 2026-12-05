@@ -118,7 +118,7 @@ function groupText(texts) {
   const value = { ...start };
   const apply = () => {
     group.zoom(value.scale / start.scale);
-    group.move(value.x - start.x, value.py - start.py);
+    group.move(value.x, value.py);
   };
   return [el('div', { id: 'groupText' },
     el('p', { className: 'muted', textContent: `${texts.length} dòng chữ: kéo trên khung video để dời, kéo 4 góc hoặc lăn chuột để phóng to, thu nhỏ.` }),

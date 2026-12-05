@@ -451,7 +451,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const x = magnet(origin.x + (m.clientX - e.clientX) / box.width, 0);
     const y = origin.y + (m.clientY - e.clientY) / box.height;
     const to = c.type === 'text' ? clamp(magnet(y, 0.5), 0, 1) : magnet(y, 0);
-    if (group) group.move(x - origin.x, to - origin.y);
+    if (group) group.move(x, to);
     else Object.assign(c, { x, [key]: to });
   }, grouped && (() => select(c.id))); // chỉ bấm mà không kéo thì chọn riêng dòng đó
 });
