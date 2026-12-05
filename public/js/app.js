@@ -10,6 +10,7 @@ import './musicpanel.js';
 import './aivideo.js';
 import './products.js';
 import './voicebanner.js';
+import './devpublish.js';
 import { loadSettings, loadSkills, putMedia, exportEvent } from './panels.js';
 import { restoreAfterUpdate } from './update.js';
 import { ensureLicensed } from './license.js';

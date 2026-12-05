@@ -14,6 +14,7 @@ import * as studio from './studio.js';
 import * as products from './products.js';
 import * as license from './license.js';
 import * as voicesetup from './voicesetup.js';
+import * as devpublish from './devpublish.js';
 import { importUpload, ensureWave, isProcessing, resumePending } from './media.js';
 import { exportVideo } from './export.js';
 import { FONTS, listFonts, saveFont, saveTextFrame } from './assets.js';
@@ -192,6 +193,9 @@ route('POST', '/api/projects/:id/music/:track', (req, res, [id, track]) => music
 
 route('GET', '/api/license', () => license.status());
 route('POST', '/api/license', async (req) => license.activate((await jsonBody(req)).key));
+
+route('GET', '/api/devpublish', () => devpublish.status());
+route('POST', '/api/devpublish', async (req) => devpublish.publish((await jsonBody(req)).note));
 
 route('GET', '/api/version', () => update.status());
 route('POST', '/api/update', async () => {

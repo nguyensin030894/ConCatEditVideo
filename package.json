@@ -1,8 +1,9 @@
 {
   "name": "tool-edit-video",
-  "version": "1.27.1",
+  "version": "1.27.2",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "Thêm nút Đẩy lên GitHub (chỉ thấy trên máy phát triển)",
     "Đổi biểu tượng phần mềm",
     "Giọng đọc tiếng Việt tự cài ngay trong tool (nút ở banner), không cần cài VoiceStudio nữa",
     "Hướng dẫn lấy API key ChoCode ngay trong mục Cài đặt",
