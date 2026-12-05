@@ -18,14 +18,23 @@ async function check() {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+function showNotes() {
+  $('#updateTitle').textContent = `Có bản mới: v${info.latest}`;
+  $('#updateNotes').replaceChildren(...info.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  $('#updateConfirm').hidden = false;
+  $('#updateBar').hidden = true;
+  $('#updateStep').textContent = '';
+  dialog.showModal();
+}
+
 async function install() {
   updating = true;
   pause();
   const bar = $('#updateBar');
   const step = (percent, label) => { bar.value = percent; $('#updateStep').textContent = `${label} ${percent}%`; };
   $('#updateTitle').textContent = `Đang cập nhật lên v${info.latest}`;
-  $('#updateNotes').replaceChildren(...info.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
-  dialog.showModal();
+  $('#updateConfirm').hidden = true;
+  bar.hidden = false;
   try {
     step(10, 'Đang lưu dự án…');
     await save();
@@ -53,11 +62,13 @@ async function install() {
   }
 }
 
-dialog.oncancel = (e) => e.preventDefault();
+dialog.oncancel = (e) => { if (updating) e.preventDefault(); };
+$('#updateConfirm button[data-close]').onclick = () => dialog.close();
+$('#updateGo').onclick = () => install();
 button.onclick = async () => {
   try {
     await check();
-    if (info.available) await install();
+    if (info.available) showNotes();
     else toast(`Bạn đang dùng bản mới nhất (v${info.version})`);
   } catch (e) { toast(e.message, true); }
 };

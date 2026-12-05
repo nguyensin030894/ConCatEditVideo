@@ -1,8 +1,9 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.28.1",
+  "version": "1.28.2",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "Bấm nút Cập nhật giờ hiện nội dung bản mới trước, bấm xác nhận mới cài",
     "Mở rộng khối bên trái cho đỡ xuống dòng tên các tab; hiện bản GitHub cạnh nút Đẩy lên GitHub",
     "Đổi tên phần mềm thành Con Cat Edit Video, thêm logo mèo trong giao diện",
     "Sửa lỗi mở phần mềm đôi khi báo lỗi nhưng data\\app.log không ghi rõ lý do",

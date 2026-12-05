@@ -263,7 +263,11 @@
   <dialog id="updateDialog">
     <h2 id="updateTitle">Đang cập nhật</h2>
     <ul id="updateNotes"></ul>
-    <progress id="updateBar" max="100" value="0"></progress>
+    <div id="updateConfirm" class="end" hidden>
+      <button data-close>Để sau</button>
+      <button id="updateGo" class="primary">⬇ Cập nhật ngay</button>
+    </div>
+    <progress id="updateBar" max="100" value="0" hidden></progress>
     <p id="updateStep" class="muted"></p>
   </dialog>
   <div id="toasts"></div>
