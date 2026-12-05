@@ -11,7 +11,7 @@ import './aivideo.js';
 import './products.js';
 import './voicebanner.js';
 import './devpublish.js';
-import { loadSettings, loadSkills, putMedia, exportEvent } from './panels.js';
+import { loadSettings, loadSkills, putMedia, exportEvent, onNewProject } from './panels.js';
 import { restoreAfterUpdate } from './update.js';
 import { ensureLicensed } from './license.js';
 
@@ -40,10 +40,11 @@ async function openProject(id) {
   fit();
 }
 
-async function createProject() {
-  const p = await api('/api/projects', { method: 'POST', json: { name: `Video ${new Date().toLocaleDateString('vi-VN')}`, ratio: $('#ratio').value } });
+async function createProject(name) {
+  const p = await api('/api/projects', { method: 'POST', json: { name: typeof name === 'string' ? name : `Video ${new Date().toLocaleDateString('vi-VN')}`, ratio: $('#ratio').value } });
   await openProject(p.id);
 }
+onNewProject(createProject);
 
 const guard = (fn) => (...args) => Promise.resolve(fn(...args)).catch((e) => toast(e.message, true));
 

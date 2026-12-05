@@ -90,7 +90,7 @@ export function getProject(id) {
 export function saveProject(id, body) {
   const dir = projectDir(id);
   const old = readJson(path.join(dir, 'project.json'), {});
-  const { name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post } = body;
+  const { name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post, skillId, provider, voiceId, voiceSpeed, seconds } = body;
   const next = { ...old, id, updatedAt: Date.now() };
   if (typeof name === 'string') next.name = name.slice(0, 120);
   if (['9:16', '16:9', '1:1'].includes(ratio)) next.ratio = ratio;
@@ -106,6 +106,11 @@ export function saveProject(id, body) {
   if (['text', 'links'].includes(sourceMode)) next.sourceMode = sourceMode;
   if (Array.isArray(links)) next.links = links.filter((l) => typeof l === 'string').slice(0, 5);
   if (typeof voiceText === 'string') next.voiceText = voiceText;
+  if (typeof skillId === 'string') next.skillId = skillId.slice(0, 120);
+  if (['deepseek', 'claude', 'codex'].includes(provider)) next.provider = provider;
+  if (typeof voiceId === 'string') next.voiceId = voiceId.slice(0, 200);
+  if (Number.isFinite(voiceSpeed)) next.voiceSpeed = voiceSpeed;
+  if (Number.isFinite(seconds)) next.seconds = seconds;
   writeJson(path.join(dir, 'project.json'), next);
 }
 export const listMedia = (id) => readJson(path.join(projectDir(id), 'media.json'), []);

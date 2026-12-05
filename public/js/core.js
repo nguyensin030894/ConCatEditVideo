@@ -254,9 +254,9 @@ export async function save() {
   clearTimeout(saveTimer);
   if (!dirty || !state.project) return;
   dirty = false;
-  const { id, name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post } = state.project;
+  const { id, name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post, skillId, provider, voiceId, voiceSpeed, seconds } = state.project;
   try {
-    await api(`/api/projects/${id}`, { method: 'PUT', json: { name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post } });
+    await api(`/api/projects/${id}`, { method: 'PUT', json: { name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post, skillId, provider, voiceId, voiceSpeed, seconds } });
     $('#saveState').textContent = 'Đã lưu';
   } catch (e) {
     dirty = true;

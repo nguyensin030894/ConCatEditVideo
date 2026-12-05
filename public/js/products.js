@@ -86,11 +86,11 @@ function renderDetail() {
   const rate = el('input', { type: 'number', min: 0, max: 100, step: 0.5, value: p.commission ?? '', placeholder: '%' });
   rate.onchange = () => api(`/api/products/${p.id}`, { method: 'PUT', json: { commission: rate.value } }).then(replace, (e) => toast(e.message, true));
   const write = el('button', { className: 'primary wide', textContent: `✍ Viết kịch bản theo video đã chọn (${picked.size})`, disabled: !picked.size });
-  write.onclick = () => {
-    if (!useReference(p.title, [...picked.keys()])) return;
+  write.onclick = () => busy(write, 'Đang chuyển…', async () => {
+    if (!(await useReference(p.title, [...picked.keys()]))) return;
     close();
     toast('Đã đưa link sang tab Kịch bản AI. Kiểm tra rồi bấm Viết kịch bản.');
-  };
+  });
   const more = el('button', { textContent: p.videosAt ? '⟳ Tìm thêm video (1 lượt)' : 'Tìm video review (1 lượt)' });
   more.onclick = () => busy(more, 'Đang tìm…', () => loadVideos(p.id));
   const videos = p.videos.map((v) => {

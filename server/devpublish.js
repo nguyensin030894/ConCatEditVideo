@@ -10,11 +10,11 @@ const run = promisify(execFile);
 // winget vừa cài git thì tiến trình Node đang chạy có thể chưa thấy PATH mới, nên thử thêm đường dẫn mặc định.
 const GIT_CANDIDATES = ['git', 'C:\\Program Files\\Git\\cmd\\git.exe'];
 
-async function git(args) {
+async function git(args, options) {
   let lastErr;
   for (const exe of GIT_CANDIDATES) {
     try {
-      return await run(exe, args, { cwd: ROOT, windowsHide: true, maxBuffer: 1e7 });
+      return await run(exe, args, { cwd: ROOT, windowsHide: true, maxBuffer: 1e7, ...options });
     } catch (e) {
       if (e.code === 'ENOENT') { lastErr = e; continue; } // thử đường dẫn kế tiếp
       throw e;
@@ -26,6 +26,14 @@ async function git(args) {
 export const isDev = () => fs.existsSync(path.join(ROOT, '.git'));
 export function status() {
   return { enabled: isDev() };
+}
+
+// package.json đang nằm trên nhánh main của GitHub, lấy bằng git nên không bị trễ bộ nhớ đệm như file raw.
+export async function remotePackage() {
+  try {
+    await git(['fetch', '--quiet', 'origin', 'main'], { timeout: 8000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    return JSON.parse((await git(['show', 'FETCH_HEAD:package.json'])).stdout);
+  } catch { return null; }
 }
 
 const readPackage = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -50,14 +58,20 @@ export async function publish(note) {
   if (risky.length) throw new HttpError(400, `Có file nghi là bí mật chưa được bỏ qua: ${risky.join(', ')}. Kiểm tra lại (thêm vào .gitignore nếu đúng là bí mật) rồi thử lại.`);
 
   const pkg = readPackage();
-  pkg.version = bumpVersion(pkg.version);
-  const line = String(note || '').trim() || `Cập nhật v${pkg.version}`;
-  pkg.releaseNotes = [line, ...(pkg.releaseNotes || [])].slice(0, 8);
+  const published = (await remotePackage())?.version
+    || await git(['show', 'origin/main:package.json']).then((r) => JSON.parse(r.stdout).version, () => null);
+  // Số phiên bản đã được tăng lúc sửa phần mềm (cao hơn bản trên GitHub) thì đẩy đúng số đó, không tăng thêm.
+  const raised = published && pkg.version.localeCompare(published, undefined, { numeric: true }) > 0;
+  if (!raised) pkg.version = bumpVersion(pkg.version);
+  const typed = String(note || '').trim();
+  const line = typed || (raised && pkg.releaseNotes?.[0]) || `Cập nhật v${pkg.version}`;
+  if (typed || !raised) pkg.releaseNotes = [line, ...(pkg.releaseNotes || [])].slice(0, 8);
   writePackage(pkg);
 
   try {
     await git(['add', '-A']);
-    await git(['commit', '-m', `v${pkg.version}: ${line}`]);
+    // Lần trước đã commit nhưng đẩy lỗi thì không còn gì để commit, chỉ cần đẩy lại.
+    if ((await git(['status', '--porcelain'])).stdout.trim()) await git(['commit', '-m', `v${pkg.version}: ${line}`]);
     await git(['push']);
   } catch (e) {
     throw new HttpError(500, `Đẩy lên GitHub thất bại: ${String(e.stderr || e.message).slice(0, 300)}`);

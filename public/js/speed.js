@@ -17,3 +17,9 @@ for (const slider of sliders) {
 show();
 
 export const voiceSpeed = () => speed;
+// Đặt tốc độ đã lưu của dự án vừa mở.
+export function setVoiceSpeed(value) {
+  speed = clamp(value);
+  localStorage.setItem('voiceSpeed', speed);
+  show();
+}

@@ -15,6 +15,7 @@ import * as products from './products.js';
 import * as license from './license.js';
 import * as voicesetup from './voicesetup.js';
 import * as devpublish from './devpublish.js';
+import { openFolder } from './openfolder.js';
 import { ensureDesktopShortcut } from './shortcut.js';
 import { importUpload, ensureWave, isProcessing, resumePending } from './media.js';
 import { exportVideo } from './export.js';
@@ -146,7 +147,7 @@ route('POST', '/api/projects/:id/export', async (req, res, [id]) => {
 });
 route('DELETE', '/api/export', () => { exportJob?.abort(); });
 route('POST', '/api/open-exports', () => {
-  spawn(process.platform === 'win32' ? 'explorer.exe' : 'xdg-open', [EXPORTS], { detached: true, stdio: 'ignore' }).unref();
+  openFolder(EXPORTS);
 });
 
 route('POST', '/api/textframes/:session/:n', async (req, res, [session, n]) => saveTextFrame(session, n, await body(req, 2e7)));
@@ -206,7 +207,11 @@ route('GET', '/api/license', () => license.status());
 route('POST', '/api/license', async (req) => license.activate((await jsonBody(req)).key));
 
 route('GET', '/api/devpublish', () => devpublish.status());
-route('POST', '/api/devpublish', async (req) => devpublish.publish((await jsonBody(req)).note));
+route('POST', '/api/devpublish', async (req) => {
+  const result = await devpublish.publish((await jsonBody(req)).note);
+  update.forgetRemote();
+  return result;
+});
 
 route('GET', '/api/version', () => update.status());
 route('POST', '/api/update', async () => {

@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ROOT, HttpError } from './store.js';
+import { isDev, remotePackage } from './devpublish.js';
 
 const run = promisify(execFile);
 const WATCHED = ['server', 'public'];
@@ -57,13 +58,20 @@ async function fetchRemotePackage() {
   } catch { return null; } // không mạng hoặc GitHub chặn: coi như chưa biết có bản mới, không báo lỗi
 }
 
-// Chỉ hỏi GitHub tối đa mỗi 10 phút một lần dù giao diện có hỏi trạng thái mỗi 20 giây.
+// Máy phát triển hỏi thẳng repo bằng git (đúng ngay sau khi đẩy), tối đa 15 giây một lần.
+// Máy cộng đồng không có git nên đọc file raw, tối đa 10 phút một lần dù giao diện hỏi trạng thái mỗi 20 giây.
 let remoteCache = { at: 0, data: null };
 async function cachedRemote() {
-  if (Date.now() - remoteCache.at < 10 * 60 * 1000) return remoteCache.data;
-  remoteCache = { at: Date.now(), data: await fetchRemotePackage() };
+  const dev = isDev();
+  if (Date.now() - remoteCache.at < (dev ? 15 * 1000 : 10 * 60 * 1000)) return remoteCache.data;
+  remoteCache.at = Date.now();
+  const data = (dev && await remotePackage()) || await fetchRemotePackage();
+  if (data) remoteCache.data = data; // mất mạng thoáng qua thì giữ số đã biết
   return remoteCache.data;
 }
+
+// Gọi sau khi vừa đẩy lên GitHub để lần hỏi kế tiếp không dùng số cũ.
+export const forgetRemote = () => { remoteCache.at = 0; };
 
 // Lần đầu /api/version được gọi sau khi tiến trình khởi động (mở phần mềm lần đầu hoặc mở lại sau khi
 // đóng): nếu có bản mới thì giao diện tự cập nhật ngay, không cần người dùng bấm nút.

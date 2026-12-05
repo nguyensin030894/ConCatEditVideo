@@ -2,7 +2,7 @@
 import { $, state, on, emit, api, busy, toast, uid, mediaUrl, addMediaClip, addText, textClip, commit, changed, save, select, freeStart, snapFrame, formatTime, autoDetach, freeOverlay, videoLength } from './core.js';
 import { uploadTextFrames, pause } from './preview.js';
 import './speech.js';
-import { voiceSpeed } from './speed.js';
+import { voiceSpeed, setVoiceSpeed } from './speed.js';
 import { checkAi, showAi, onConnect } from './aipicker.js';
 import { mountPost } from './postbox.js';
 
@@ -98,7 +98,8 @@ function syncSeconds() {
   followed = key;
   const input = $('#seconds');
   input.max = length || 1800;
-  input.value = length || 60;
+  const saved = state.project?.seconds; // số người dùng đã chọn cho dự án này
+  input.value = saved ? Math.min(saved, length || 1800) : length || 60;
   $('#secondsHint').textContent = length
     ? `Lấy theo video (${length} giây). Có thể giảm, không đặt dài hơn video được.`
     : 'Chưa có video nên đang để mặc định.';
@@ -108,6 +109,9 @@ $('#seconds').onchange = () => {
   const wanted = Math.round(Number($('#seconds').value)) || length || 60;
   $('#seconds').value = Math.max(1, Math.min(wanted, length || 1800));
   if (length && wanted > length) toast(`Video chỉ dài ${length} giây nên thời lượng đọc được đặt bằng video`);
+  // Để bằng đúng độ dài video thì vẫn đi theo video, không ghim số.
+  state.project.seconds = Number($('#seconds').value) === length ? 0 : Number($('#seconds').value);
+  changed();
 };
 for (const event of ['change', 'project', 'media']) on(event, syncSeconds);
 
@@ -126,7 +130,7 @@ function showSkill() {
   $('#skillEdit').disabled = !s;
   localStorage.setItem('skill', $('#skillSelect').value);
 }
-$('#skillSelect').onchange = showSkill;
+$('#skillSelect').onchange = () => { showSkill(); state.project.skillId = $('#skillSelect').value; changed(); };
 
 function editSkill(skill) {
   openDialog(`<h2>${skill ? 'Sửa skill' : 'Thêm skill'}</h2>
@@ -161,6 +165,8 @@ function editSkill(skill) {
     const saved = await api('/api/skills', { method: 'POST', json: { id: skill?.id, name: d('#skName').value, description: d('#skDesc').value, content: d('#skContent').value } });
     dialog.close();
     await loadSkills(saved.id);
+    state.project.skillId = saved.id;
+    changed();
   });
 }
 $('#skillNew').onclick = () => editSkill(null);
@@ -200,9 +206,16 @@ for (const radio of document.querySelectorAll('[name="sourceMode"]')) {
   radio.onchange = () => { state.project.sourceMode = sourceMode(); changed(); showSource(); };
 }
 // Trang Sản phẩm gửi sang: điền chủ đề và link video mẫu rồi mở tab Kịch bản AI.
-export function useReference(topic, links) {
-  const had = (state.project.links || []).filter((l) => l.trim());
-  if ((had.length || state.project.topic?.trim()) && !confirm('Thay chủ đề và link video mẫu đang có trong tab Kịch bản AI?')) return false;
+// Dự án đang mở đã làm sản phẩm khác thì tạo dự án mới, không ghi đè.
+let newProject = null;
+export const onNewProject = (handler) => { newProject = handler; };
+export async function useReference(topic, links) {
+  const { project } = state;
+  const used = project.topic?.trim() || project.script?.trim() || (project.links || []).some((l) => l.trim());
+  if (used && project.topic !== topic.slice(0, 150)) {
+    if (!confirm(`Dự án "${project.name}" đã có nội dung. Tạo dự án mới cho sản phẩm này? (Dự án cũ được giữ nguyên.)`)) return false;
+    await newProject(topic.slice(0, 60));
+  }
   Object.assign(state.project, { topic: topic.slice(0, 150), sourceMode: 'links', links: links.slice(0, MAX_LINKS) });
   $('#topic').value = state.project.topic;
   document.querySelector('[name="sourceMode"][value="links"]').checked = true;
@@ -239,7 +252,7 @@ $('#generate').onclick = () => busy($('#generate'), 'AI đang viết…', async 
   changed();
   if (!failed.length) toast(skill ? `Đã viết theo skill "${skill}"` : 'Đã viết, không dùng skill nào');
 });
-$('#provider').onchange = () => api('/api/settings', { method: 'PUT', json: { provider: $('#provider').value } }).then(checkAi, (e) => toast(e.message, true));
+$('#provider').onchange = () => { state.project.provider = $('#provider').value; changed(); return api('/api/settings', { method: 'PUT', json: { provider: $('#provider').value } }).then(checkAi, (e) => toast(e.message, true)); };
 
 /* Trạng thái kết nối và nút Kết nối trong ô chọn AI */
 const scriptOpen = () => $('[data-panel="script"]').classList.contains('active');
@@ -329,6 +342,8 @@ export async function loadVoices() {
 $('#voiceReload').onclick = loadVoices;
 $('#voiceSelect').onchange = () => {
   defaultVoice = $('#voiceSelect').value;
+  state.project.voiceId = defaultVoice;
+  changed();
   $('#ttsVoice').value = defaultVoice;
   showDelete();
   showChosen();
@@ -353,7 +368,26 @@ function warm(delay) {
   clearTimeout(warmTimer);
   warmTimer = setTimeout(() => api('/api/voices/prefetch', { method: 'POST', json: { text: SAMPLE, voiceId: defaultVoice } }).then(showReady).catch(() => {}), delay);
 }
-on('project', () => warm(500));
+on('project', () => {
+  const { project } = state;
+  const current = { skillId: $('#skillSelect').value, provider: $('#provider').value, voiceId: defaultVoice, voiceSpeed: voiceSpeed() };
+  const missing = Object.keys(current).filter((key) => project[key] === undefined);
+  for (const key of missing) project[key] = current[key];
+  $('#skillSelect').value = !project.skillId || skills.some((s) => s.id === project.skillId) ? project.skillId : current.skillId;
+  showSkill();
+  $('#provider').value = project.provider;
+  showAi();
+  setVoiceSpeed(project.voiceSpeed);
+  defaultVoice = project.voiceId;
+  if ([...$('#voiceSelect').options].some((o) => o.value === defaultVoice)) {
+    $('#voiceSelect').value = $('#ttsVoice').value = defaultVoice;
+    showDelete();
+    showChosen();
+  }
+  stopSample();
+  if (missing.length) changed();
+  warm(500);
+});
 
 const sample = new Audio();
 let sampleTurn = 0;
@@ -392,7 +426,7 @@ $('#voicePreview').onclick = async () => {
     clearTimeout(slow);
   }
 };
-for (const slider of document.querySelectorAll('.voiceSpeed')) slider.addEventListener('input', () => { sample.playbackRate = voiceSpeed(); });
+for (const slider of document.querySelectorAll('.voiceSpeed')) slider.addEventListener('input', () => { sample.playbackRate = voiceSpeed(); state.project.voiceSpeed = voiceSpeed(); changed(); });
 
 function showChosen() { $('#chosenVoice').textContent = $('#voiceSelect').selectedOptions[0]?.text || ''; }
 const showDelete = () => { $('#voiceDelete').hidden = !$('#voiceSelect').value.startsWith('my:'); };
@@ -405,6 +439,8 @@ $('#voiceDelete').onclick = () => busy($('#voiceDelete'), '…', async () => {
 // Chọn một giọng, nhớ lại cho lần sau và tải lại danh sách.
 async function useVoice(id) {
   defaultVoice = id;
+  state.project.voiceId = id;
+  changed();
   await api('/api/settings', { method: 'PUT', json: { voiceId: id } });
   await loadVoices();
 }

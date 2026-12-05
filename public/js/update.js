@@ -13,6 +13,7 @@ let firstCheck = true;
 async function check() {
   if (updating) return;
   info = await api('/api/version');
+  dispatchEvent(new CustomEvent('version-info', { detail: info }));
   button.textContent = info.available ? `⬇ Cập nhật${info.latest !== info.version ? ` v${info.latest}` : ''} · đang v${info.version}` : `v${info.version}`;
   button.classList.toggle('primary', info.available);
   button.title = info.available ? 'Bấm để cập nhật, không cần tắt mở lại' : 'Đang dùng bản mới nhất. Bấm để kiểm tra lại';

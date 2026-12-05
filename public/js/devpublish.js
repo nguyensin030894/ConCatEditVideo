@@ -16,6 +16,9 @@ async function refreshVersion() {
   try { showVersion((await api('/api/version')).github); } catch { /* im lặng, không quan trọng bằng nút chính */ }
 }
 
+// Cập nhật số GitHub mỗi lần phần mềm kiểm tra phiên bản (20 giây một lần và khi quay lại cửa sổ).
+addEventListener('version-info', (e) => { if (!btn.hidden) showVersion(e.detail.github); });
+
 async function init() {
   try {
     const { enabled } = await api('/api/devpublish');
