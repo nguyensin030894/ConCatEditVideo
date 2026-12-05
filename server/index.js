@@ -294,7 +294,7 @@ server.on('error', (e) => {
   else fatal('Lỗi máy chủ', e);
 });
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Tool Edit Video đang chạy tại ${URL_APP}`);
+  console.log(`Con Cat Edit Video đang chạy tại ${URL_APP}`);
   resumePending(notify);
   music.removeGenerated();
   // Mở phần mềm là đọc sẵn câu mẫu cho giọng nào còn thiếu; đã đủ thì không nạp bộ giọng.

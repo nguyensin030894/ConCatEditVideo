@@ -1,4 +1,4 @@
-# Tool Edit Video
+# Con Cat Edit Video
 
 Công cụ dựng video chạy trên máy: viết kịch bản bằng AI theo skill, chuyển thành giọng đọc tiếng Việt (tự cài sẵn trong tool), dựng và xuất video.
 
@@ -14,7 +14,7 @@ Công cụ dựng video chạy trên máy: viết kịch bản bằng AI theo sk
 
 ## Mở tool
 
-Bấm đúp biểu tượng **Tool Edit Video** ngoài Desktop (hoặc `Chay Tool.bat` nếu muốn thấy cửa sổ dòng lệnh). Giao diện mở trong một cửa sổ riêng của Edge. Đóng cửa sổ đó thì vài giây sau ứng dụng tắt hẳn; nếu đang xuất hoặc đang xử lý video, nó làm xong rồi mới tắt.
+Bấm đúp biểu tượng **Con Cat Edit Video** ngoài Desktop (hoặc `Chay Tool.bat` nếu muốn thấy cửa sổ dòng lệnh). Giao diện mở trong một cửa sổ riêng của Edge. Đóng cửa sổ đó thì vài giây sau ứng dụng tắt hẳn; nếu đang xuất hoặc đang xử lý video, nó làm xong rồi mới tắt.
 
 Shortcut trỏ vào `launch.vbs`; nếu chuyển thư mục tool sang chỗ khác thì cần tạo lại shortcut. Lỗi khởi động được ghi ở `data/app.log`.
 

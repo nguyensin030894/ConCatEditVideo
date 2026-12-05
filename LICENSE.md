@@ -1,4 +1,4 @@
-Giấy phép sử dụng — Tool Edit Video
+Giấy phép sử dụng — Con Cat Edit Video
 
 Bản quyền © ConCatEditVideo. Đã giữ mọi quyền.
 

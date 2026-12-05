@@ -32,7 +32,8 @@ input[type=color] { padding: 2px; height: 32px; width: 60px; }
 #banner a { color: var(--accent); }
 
 header { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.logo { margin-right: 8px; white-space: nowrap; }
+.logo { margin-right: 8px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.logo img { border-radius: 6px; flex: none; }
 header button { white-space: nowrap; }
 #projectName { width: 200px; min-width: 60px; }
 #projectSelect { max-width: 180px; }
