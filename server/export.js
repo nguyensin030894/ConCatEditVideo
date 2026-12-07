@@ -7,6 +7,7 @@ import { ffmpeg, videoEncoder } from './ffmpeg.js';
 import { EXPORTS, HttpError, getProject, projectDir, newId } from './store.js';
 import { textDir } from './assets.js';
 import { cleanGrade, isGraded, changesColor, gradeLut, maskLut, cubeText, SMOOTH_SIGMA, SMOOTH_RANGE, BLEMISH_SIGMA } from '../public/js/grade.js';
+import { isMotion, ZOOM, PAN_ZOOM } from '../public/js/motion.js';
 
 const FPS = 30;
 const SIZES = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] };
@@ -82,14 +83,31 @@ function gradeChain(parts, input, label, grade, w, work, { alpha, skin }) {
   return `[${from}]`;
 }
 
+// Ảnh tĩnh có chuyển động chậm thì dựng bằng zoompan từ một khung hình duy nhất, không lặp ảnh bằng -loop.
+const movingImage = (clip, media) => media.type === 'image' && isMotion(clip.motion) && clip.fit !== 'blur';
+
+// Cùng công thức với bản xem trước (motion.js): mức phóng theo tiến độ clip, khung nhìn trượt trên phần ảnh dư.
+function motionChain(clip, w, h, local, length) {
+  const total = Math.max(1, frame(clip.dur));
+  const progress = `min(1,(on+${frame(local)})/${total})`;
+  const zoom = { in: `1+${ZOOM}*${progress}`, out: `${1 + ZOOM}-${ZOOM}*${progress}`, left: PAN_ZOOM, right: PAN_ZOOM }[clip.motion];
+  const at = { in: '0.5', out: '0.5', left: progress, right: `1-${progress}` }[clip.motion];
+  // Phóng ảnh lớn gấp đôi trước khi cắt khung để chuyển động mượt, không bị giật theo từng điểm ảnh.
+  const k = Math.min(2, Math.max(1, 4096 / Math.max(w, h)));
+  const sw = even(w * k);
+  const sh = even(h * k);
+  return `setpts=PTS-STARTPTS,scale=${sw}:${sh}:flags=bicubic,zoompan=z='${zoom}':x='(iw-iw/zoom)*(${at})':y='(ih-ih/zoom)/2':d=${frame(length) + 15}:s=${w}x${h}:fps=${FPS}`;
+}
+
 function visualChain(clip, media, input, label, W, H, local, length, work) {
   const base = clip.fit === 'cover' ? Math.max(W / media.width, H / media.height) : Math.min(W / media.width, H / media.height);
   const stretch = clip.fit === 'stretch';
   const w = even((stretch ? W : media.width * base) * clip.scale);
   const h = even((stretch ? H : media.height * base) * clip.scale);
-  const timing = media.type === 'image'
-    ? `setpts=PTS-STARTPTS,fps=${FPS}`
-    : `setpts=(PTS-STARTPTS)/${clip.speed},fps=${FPS},tpad=stop_mode=clone:stop_duration=2`;
+  const timing = movingImage(clip, media) ? motionChain(clip, w, h, local, length)
+    : media.type === 'image'
+      ? `setpts=PTS-STARTPTS,fps=${FPS}`
+      : `setpts=(PTS-STARTPTS)/${clip.speed},fps=${FPS},tpad=stop_mode=clone:stop_duration=2`;
   const color = [];
   if (clip.brightness !== 1 || clip.contrast !== 1) {
     const expr = `clip((val*${clip.brightness}-127.5)*${clip.contrast}+127.5,0,255)`;
@@ -184,7 +202,8 @@ async function renderSegment({ clips, mediaMap, mediaDir, from, to, text, W, H, 
     const media = mediaMap.get(clip.mediaId);
     const index = count++;
     const file = path.join(mediaDir, media.file);
-    if (media.type === 'image') inputs.push('-loop', '1', '-framerate', String(FPS), '-t', sec(d + 0.2), '-i', file);
+    if (movingImage(clip, media)) inputs.push('-i', file);
+    else if (media.type === 'image') inputs.push('-loop', '1', '-framerate', String(FPS), '-t', sec(d + 0.2), '-i', file);
     else {
       // Hết đoạn dư sau điểm cắt thì giữ khung hình cuối.
       const at = Math.min(clip.in + local * clip.speed, Math.max(0, media.duration - 0.1));
@@ -266,7 +285,7 @@ function readText({ session, layers = [] } = {}) {
   return { dir, layers: list };
 }
 
-export async function exportVideo(projectId, { height, text: textInput, clips: draft, tag }, onProgress, signal) {
+export async function exportVideo(projectId, { height, text: textInput, clips: draft, tag, folder }, onProgress, signal) {
   const project = getProject(projectId);
   // Bản dựng thử (video AI) gửi kèm clip riêng, không đụng tới timeline đã lưu.
   if (Array.isArray(draft)) project.clips = draft;
@@ -311,7 +330,9 @@ export async function exportVideo(projectId, { height, text: textInput, clips: d
     const audio = path.join(work, 'audio.m4a');
     await renderAudio({ clips, mutedTracks: project.mutedTracks, mediaMap, mediaDir, total: totalFrames / FPS, out: audio, work, signal });
     const safe = project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'video';
-    const name = `${safe}${tag === 'ai' ? '-AI' : ''}-${newId().slice(0, 4)}.mp4`;
+    const file = `${safe}${tag === 'ai' ? '-AI' : ''}-${newId().slice(0, 4)}.mp4`;
+    const name = folder ? `${folder}/${file}` : file;
+    if (folder) fs.mkdirSync(path.join(EXPORTS, folder), { recursive: true });
     onProgress(96, 'Đang ghép file');
     await ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-i', audio, '-map', '0:v', '-map', '1:a',
       '-c', 'copy', '-movflags', '+faststart', path.join(EXPORTS, name)], { signal });

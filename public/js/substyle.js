@@ -3,6 +3,7 @@ import { $, SIZES, state, on, emit, api, commit, toast, textClip, mediaUrl, end,
 import { ENTRANCES, VOICE_FX, PRESETS, TEXT_LOOK, drawText, layoutText, customFonts, loadFonts, fontOptions, fontOf, ensureFont } from './text.js';
 import { el, field } from './controls.js';
 import { fxPicker } from './fxlist.js';
+import { requestDraw, setPreviewOverride } from './preview.js';
 
 const DEFAULT = { ...TEXT_LOOK, size: 60, x: 0, py: 0.78, perLine: 8 };
 let style = { ...DEFAULT };
@@ -22,11 +23,15 @@ export const captionClip = (text, start, dur, look) => Object.assign(textClip('s
 const box = $('#subStyle');
 const canvas = el('canvas', { id: 'subCanvas' });
 const controls = el('div');
-box.append(canvas, el('p', { className: 'muted', textContent: 'Kéo chữ trên khung để dời chỗ. Kéo 4 chấm ở góc hoặc lăn chuột để phóng to, thu nhỏ.' }), controls);
+const hint = el('p', { className: 'muted', textContent: 'Kéo chữ trên khung để dời chỗ. Kéo 4 chấm ở góc hoặc lăn chuột để phóng to, thu nhỏ.' });
+box.append(canvas, hint, controls);
+
+// Chế độ soạn riêng cho một dự án (trang Video AI): kiểu chữ chỉnh trên bản sao, không đụng vào kiểu chung ở tab Giọng nói.
+let alone = null; // { image, ratio, text }
 
 function set(key, value, rebuild) {
   style[key] = value;
-  localStorage.setItem('subStyle', JSON.stringify(style));
+  if (!alone) localStorage.setItem('subStyle', JSON.stringify(style));
   if (rebuild) build();
 }
 
@@ -94,7 +99,7 @@ function build() {
     toast(`Đã đổi kiểu ${subs.length} phụ đề (Ctrl+Z để hoàn tác)`);
   };
   const reset = el('button', { type: 'button', className: 'wide ghost', textContent: 'Về kiểu mặc định' });
-  reset.onclick = () => { style = { ...DEFAULT }; localStorage.removeItem('subStyle'); build(); };
+  reset.onclick = () => { style = { ...DEFAULT }; if (!alone) localStorage.removeItem('subStyle'); build(); };
   controls.replaceChildren(
     fontField(),
     range('size', 'Cỡ chữ', 20, 220, 1, (v) => v),
@@ -112,8 +117,7 @@ function build() {
     range('x', 'Vị trí ngang', -0.5, 0.5, 0.01, percent),
     range('py', 'Vị trí dọc', 0.02, 0.98, 0.01, percent),
     range('perLine', 'Số chữ mỗi dòng phụ đề', 1, 14, 1, (v) => v),
-    addBox,
-    apply,
+    ...(alone ? [] : [addBox, apply]),
     reset,
   );
 }
@@ -125,9 +129,9 @@ export const setPreviewSource = (fn) => { source = fn; };
 
 const images = new Map();
 function backdrop(g, W, H) {
-  const media = state.project.media.find((m) => (m.type === 'video' && m.thumb) || m.type === 'image');
-  if (media) {
-    const url = mediaUrl(media.type === 'image' ? media.file : media.thumb);
+  const media = alone ? null : state.project.media.find((m) => (m.type === 'video' && m.thumb) || m.type === 'image');
+  const url = alone?.image || (media && mediaUrl(media.type === 'image' ? media.file : media.thumb));
+  if (url) {
     if (!images.has(url)) images.set(url, Object.assign(new Image(), { src: url }));
     const image = images.get(url);
     if (image.complete && image.naturalWidth) {
@@ -144,20 +148,17 @@ function backdrop(g, W, H) {
 }
 
 function sample(now) {
-  const line = String(state.project.voiceText || '').split('\n').find((l) => l.trim()) || 'Đây là phụ đề xem trước của bạn';
+  const line = alone ? alone.text : String(state.project.voiceText || '').split('\n').find((l) => l.trim()) || 'Đây là phụ đề xem trước của bạn';
   const text = line.trim().split(/\s+/).slice(0, style.perLine).join(' ');
   const dur = 2.6;
   return { clips: [captionClip(text, 0, dur, subStyle().look)], time: Math.min(dur - 0.01, now % 3.2) };
 }
 
-function draw() {
-  if (!state.project || document.hidden || !canvas.offsetParent) return;
-  const [W, H] = SIZES[state.project.ratio].map((n) => n / 3);
-  if (canvas.width !== W || canvas.height !== H) Object.assign(canvas, { width: W, height: H });
-  const g = canvas.getContext('2d');
+// Vẽ một khung xem trước lên g với kích thước W x H (đơn vị "nhỏ" = 1/3 khung xuất).
+function paint(g, W, H) {
   g.clearRect(0, 0, W, H);
   backdrop(g, W, H);
-  const { clips, time } = source() || sample(performance.now() / 1000);
+  const { clips, time } = (!alone && source()) || sample(performance.now() / 1000);
   let shown = null;
   for (const c of clips) {
     if (time < c.start || time >= end(c)) continue;
@@ -168,9 +169,15 @@ function draw() {
   if (frame) drawHandles(g, frame);
 }
 
+function draw() {
+  if (!state.project || document.hidden || !canvas.offsetParent) return;
+  const [W, H] = SIZES[alone?.ratio || state.project.ratio].map((n) => n / 3);
+  if (canvas.width !== W || canvas.height !== H) Object.assign(canvas, { width: W, height: H });
+  paint(canvas.getContext('2d'), W, H);
+}
+
 /* ---------- Kéo và phóng chữ ngay trên khung xem trước ---------- */
 let frame = null; // khung bao của dòng chữ đang hiện
-let drag = null;
 function measure(g, clip, W, H) {
   g.save();
   const L = layoutText(g, clip, W, H);
@@ -196,44 +203,121 @@ function drawHandles(g, f) {
   }
   g.restore();
 }
-const point = (e) => {
-  const r = canvas.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height];
-};
 const onCorner = ([x, y]) => frame && corners(frame).some(([a, b]) => Math.hypot(x - a, y - b) < 18);
 const clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
 const resize = (size) => set('size', Math.round(clampTo(size, 20, 220)));
 
-canvas.onpointerdown = (e) => {
-  e.preventDefault();
-  const [x, y] = point(e);
-  const center = [(0.5 + style.x) * canvas.width, style.py * canvas.height];
-  drag = { x, y, scaling: onCorner([x, y]), center, distance: Math.max(8, Math.hypot(x - center[0], y - center[1])), start: { ...style } };
-  canvas.setPointerCapture(e.pointerId);
-};
-canvas.onpointermove = (e) => {
-  const [x, y] = point(e);
-  if (!drag) {
-    canvas.style.cursor = onCorner([x, y]) ? 'nwse-resize' : 'move';
-    return;
-  }
-  if (drag.scaling) return resize((drag.start.size * Math.hypot(x - drag.center[0], y - drag.center[1])) / drag.distance);
-  const left = clampTo(drag.start.x + (x - drag.x) / canvas.width, -0.5, 0.5);
-  set('x', Math.abs(left) < 0.02 ? 0 : Math.round(left * 100) / 100); // gần giữa thì hút vào giữa
-  set('py', Math.round(clampTo(drag.start.py + (y - drag.y) / canvas.height, 0.02, 0.98) * 100) / 100);
-};
-canvas.onpointerup = canvas.onpointercancel = () => {
-  if (!drag) return;
-  drag = null;
-  build(); // cho các thanh kéo bên dưới khớp vị trí mới
-};
-let wheelTimer = null;
-canvas.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  resize(style.size - Math.sign(e.deltaY) * 3);
-  clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(build, 200);
-}, { passive: false });
+// Gắn thao tác kéo, phóng chữ vào một canvas. dims() là kích thước "nhỏ" W x H của khung đang vẽ trên canvas đó.
+function attach(el, dims) {
+  let drag = null;
+  const point = (e) => {
+    const r = el.getBoundingClientRect();
+    const [W, H] = dims();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  };
+  const down = (e) => {
+    e.preventDefault();
+    const [W, H] = dims();
+    const [x, y] = point(e);
+    const center = [(0.5 + style.x) * W, style.py * H];
+    drag = { x, y, scaling: onCorner([x, y]), center, distance: Math.max(8, Math.hypot(x - center[0], y - center[1])), start: { ...style } };
+    el.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    const [W, H] = dims();
+    const [x, y] = point(e);
+    if (!drag) {
+      el.style.cursor = onCorner([x, y]) ? 'nwse-resize' : 'move';
+      return;
+    }
+    if (drag.scaling) return resize((drag.start.size * Math.hypot(x - drag.center[0], y - drag.center[1])) / drag.distance);
+    const left = clampTo(drag.start.x + (x - drag.x) / W, -0.5, 0.5);
+    set('x', Math.abs(left) < 0.02 ? 0 : Math.round(left * 100) / 100); // gần giữa thì hút vào giữa
+    set('py', Math.round(clampTo(drag.start.py + (y - drag.y) / H, 0.02, 0.98) * 100) / 100);
+  };
+  const up = () => {
+    if (!drag) return;
+    drag = null;
+    build(); // cho các thanh kéo bên dưới khớp vị trí mới
+  };
+  let wheelTimer = null;
+  const wheel = (e) => {
+    e.preventDefault();
+    resize(style.size - Math.sign(e.deltaY) * 3);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(build, 200);
+  };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', wheel, { passive: false });
+  return () => {
+    el.removeEventListener('pointerdown', down);
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', up);
+    el.removeEventListener('pointercancel', up);
+    el.removeEventListener('wheel', wheel);
+    el.style.cursor = '';
+  };
+}
+attach(canvas, () => [canvas.width, canvas.height]);
 
 on('project', () => { frame = null; build(); });
 setInterval(draw, 40);
+
+/* ---------- Soạn kiểu chữ riêng cho dự án: khung chỉnh bên phải, xem trước ngay trên khung xem trước chính kèm ảnh mẫu ---------- */
+// look/perLine: kiểu hiện có của dự án (hoặc kiểu chung nếu chưa đặt). Trả về { look, perLine } khi bấm Lưu, null khi đóng.
+export function editProjectStyle({ look, perLine, image, text }) {
+  if (alone) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const saved = { style };
+    style = { ...DEFAULT, ...look, perLine: perLine || DEFAULT.perLine };
+    alone = { image, text: text || 'Đây là phụ đề xem trước của bạn' };
+    const main = $('#preview');
+    const logical = () => SIZES[state.project.ratio].map((n) => n / 3);
+    const detach = attach(main, logical);
+    const timer = setInterval(requestDraw, 40);
+    // Khung xem trước chính vẽ ảnh mẫu và chữ thay cho timeline; tọa độ nhỏ (1/3) nhân 3 lên khung xuất.
+    setPreviewOverride((g, W, H) => {
+      g.save();
+      g.scale(3, 3);
+      paint(g, W / 3, H / 3);
+      g.restore();
+    });
+
+    const inspector = $('#inspector').getBoundingClientRect();
+    const panel = el('div', { id: 'subEdit' });
+    Object.assign(panel.style, { left: `${inspector.left}px`, top: `${inspector.top}px`, width: `${inspector.width}px`, height: `${inspector.height}px` });
+
+    const finish = (value) => {
+      clearInterval(timer);
+      detach();
+      setPreviewOverride(null);
+      panel.remove();
+      box.replaceChildren(canvas, hint, controls);
+      style = saved.style;
+      frame = null;
+      alone = null;
+      build();
+      requestDraw();
+      resolve(value);
+    };
+    const save = el('button', { type: 'button', className: 'primary', textContent: 'Lưu cho dự án' });
+    save.onclick = async () => {
+      await ensureFont(style.font).catch(() => {});
+      const { perLine: per, ...rest } = style;
+      finish({ look: rest, perLine: per });
+    };
+    const cancel = el('button', { type: 'button', textContent: 'Đóng' });
+    cancel.onclick = () => finish(null);
+    panel.append(
+      el('h3', { textContent: 'Thiết lập phụ đề chữ' }),
+      el('p', { className: 'muted', textContent: 'Xem trước ngay trên khung xem trước, kèm ảnh mẫu. Kéo chữ để dời chỗ, kéo 4 chấm hoặc lăn chuột để đổi cỡ. Lưu xong, mọi video trong dự án dùng kiểu chữ này.' }),
+      controls,
+      el('div', { className: 'row subEditEnd' }, cancel, el('span', { className: 'grow' }), save));
+    document.body.append(panel);
+    build();
+    requestDraw();
+  });
+}

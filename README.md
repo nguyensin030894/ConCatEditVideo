@@ -6,8 +6,8 @@ Công cụ dựng video chạy trên máy: viết kịch bản bằng AI theo sk
 
 ## Cài đặt lần đầu (người dùng cộng đồng)
 
-1. Cài **[Node.js](https://nodejs.org)** (bản LTS) và **[FFmpeg](https://www.gyan.dev/ffmpeg/builds/)** (giải nén rồi thêm thư mục `bin` vào biến môi trường `PATH`).
-2. Trên trang GitHub của repo: nút xanh **Code → Download ZIP**, giải nén ra một thư mục.
+1. Trên trang GitHub của repo: nút xanh **Code → Download ZIP**, giải nén ra một thư mục.
+2. Máy chưa có **Node.js** hoặc **FFmpeg** thì `Chay Tool.bat` sẽ hỏi, bấm `Y` là cài luôn (qua `winget`). Máy không có `winget` thì tự cài [Node.js](https://nodejs.org) bản LTS và [FFmpeg](https://www.gyan.dev/ffmpeg/builds/) (thêm thư mục `bin` vào biến môi trường `PATH`).
 3. Chạy `Chay Tool.bat` một lần để kiểm tra mở được. Lần chạy đầu này, phần mềm tự tạo sẵn shortcut **Con Cat Edit Video** ngoài Desktop, các lần sau chỉ cần bấm đúp shortcut đó.
 4. Phần mềm hiện khung **Kích hoạt phần mềm** với một mã máy. Gửi mã đó cho người đã chia sẻ phần mềm để xin khóa kích hoạt, dán khóa vào rồi bấm *Kích hoạt*. Mỗi khóa chỉ dùng được trên một máy.
 5. Chưa có khóa vẫn bấm được *Kiểm tra bản cập nhật* ở khung đó để lấy bản mới nhất trước.
@@ -18,7 +18,7 @@ Bấm đúp biểu tượng **Con Cat Edit Video** ngoài Desktop (hoặc `Chay 
 
 Shortcut trỏ vào `launch.vbs`; nếu chuyển thư mục tool sang chỗ khác thì cần tạo lại shortcut. Lỗi khởi động được ghi ở `data/app.log`.
 
-Cần có sẵn Node.js và FFmpeg (máy này đã cài).
+Cần Node.js và FFmpeg; thiếu thì phần mềm mở cửa sổ dòng lệnh để hỏi cài.
 
 ## Thiết lập lần đầu (nút ⚙ Cài đặt)
 
@@ -104,6 +104,22 @@ AI không tự "xem" được hình trong video: nó viết dựa trên chủ đ
 Nút **✨ Tạo video AI** nằm cạnh hàng biểu tượng kênh. Công cụ lấy lời (phụ đề đang có, hoặc nghe giọng đọc / tiếng video bằng Whisper, hoặc kịch bản), AI chọn tiêu đề mở đầu và từ khóa, rồi dựng: phụ đề chạy theo lời, chữ lớn ở từ khóa, phóng hình và lóe sáng ở ý nhấn, tăng nhẹ độ tươi, giữ chữ trong vùng an toàn của kênh. Nhạc nền đang có trên timeline được giữ nguyên.
 
 Khung bên phải hiện tiến trình render rồi phát video. Timeline không đổi cho tới khi bấm *Đưa vào timeline*. File nằm trong thư mục `exports`, tên có chữ `-AI`.
+
+## Video AI theo chủ đề
+
+Mỗi video bắt đầu bằng bước **Thiết lập**: chọn khung hình (dọc 9:16, ngang 16:9, vuông 1:1), thời lượng lời đọc và **phong cách video**. Phong cách (VD *Điện ảnh tâm linh*, có sẵn) gồm mô tả nét ảnh, ánh sáng, bảng màu, bối cảnh, không khí, máy quay, điều cần tránh và ảnh mẫu; mọi ảnh của video đều được ChatGPT vẽ đúng thiết lập này. Đổi khung hình hoặc phong cách thì ảnh cũ phải vẽ lại.
+
+Nút **🎬 Video AI theo chủ đề** ở thanh trên: làm cả video cho một kênh (ví dụ *Bài Học Phật Dạy*, có sẵn một chủ đề mẫu) từ ý tưởng tới file xuất.
+
+1. **Cài đặt chủ đề** (⚙ trong trang): định hướng viết kịch bản, giọng đọc và tốc độ, **phong cách ảnh** (một đoạn mô tả cố định), **nhân vật** (tên + ngoại hình, có thể kèm ảnh mẫu), điều không được xuất hiện trong ảnh, chuyển cảnh, nhạc nền. Mọi video của chủ đề dùng chung các cài đặt này nên ảnh đồng nhất.
+2. **Video mới** → nhập chủ đề (hoặc *AI gợi ý ý tưởng*) → *Viết kịch bản và chia cảnh*. AI viết lời đọc rồi chia thành các cảnh, mỗi cảnh có mô tả ảnh và nhân vật xuất hiện. Sửa tự do lời đọc, mô tả ảnh, nhân vật từng cảnh.
+3. *Tạo giọng*: đọc từng cảnh bằng giọng đã chọn (độ dài giọng quyết định độ dài cảnh).
+4. *Tạo ảnh bằng ChatGPT*: tool mở một cửa sổ Edge/Chrome **riêng** chạy nền (nằm ngoài màn hình), tự gõ mô tả từng cảnh kèm phong cách + nhân vật + ảnh mẫu vào ChatGPT rồi lấy ảnh về. Các ảnh vẽ trong cùng một cuộc trò chuyện (cứ 8 ảnh thì mở cuộc mới và gửi lại ảnh mẫu) để ChatGPT giữ nét vẽ. Lần đầu bấm **Mở ChatGPT** để đăng nhập; phiên đăng nhập nằm trong hồ sơ trình duyệt riêng ở `data/chatgpt-profile`, tool không đọc hay lưu mật khẩu. ChatGPT hiện màn hình xác minh thì cửa sổ tự hiện ra để bạn làm. Cảnh nào vẽ lỗi thì sửa mô tả rồi bấm ↻, hoặc 📁 dùng ảnh của bạn.
+5. *Dựng vào timeline*: mỗi cảnh một ảnh (chuyển động chậm, chuyển cảnh), giọng đọc, phụ đề chạy theo giọng, nhạc nền (nếu chọn). Sau đó **Mở trong trình dựng để chỉnh sửa** như dự án thường, hoặc **Xuất video ngay**.
+
+Nút **⚡ Tự động làm tiếp các bước còn lại** chạy liền các bước chưa xong. Tiến độ lưu trong dự án nên đóng phần mềm rồi mở lại vẫn làm tiếp được. Ảnh tĩnh nào cũng có thể đặt *Chuyển động ảnh* (phóng vào, thu ra, lướt trái/phải) trong bảng thuộc tính của clip.
+
+Lưu ý: ChatGPT chạy nền dựa vào giao diện web của ChatGPT nên có thể hỏng khi OpenAI đổi giao diện; tài khoản miễn phí bị giới hạn số ảnh mỗi ngày; việc tự động hóa giao diện web có thể trái điều khoản dịch vụ của OpenAI, hãy cân nhắc khi dùng tài khoản chính.
 
 ## Nhạc nền
 

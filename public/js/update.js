@@ -14,6 +14,13 @@ async function check() {
   if (updating) return;
   info = await api('/api/version');
   dispatchEvent(new CustomEvent('version-info', { detail: info }));
+  const notice = $('#gptNotice');
+  const until = info.gptBlockedUntil || 0;
+  notice.hidden = until <= Date.now();
+  if (!notice.hidden) {
+    notice.textContent = `⚠ ChatGPT đang hết lượt tạo ảnh, sẽ chạy lại lúc ${new Date(until).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })} (đang dùng Muse)`;
+    notice.title = 'ChatGPT báo hết lượt vẽ ảnh; phần mềm tự dùng Muse đến giờ này';
+  }
   button.textContent = info.available ? `⬇ Cập nhật${info.latest !== info.version ? ` v${info.latest}` : ''} · đang v${info.version}` : `v${info.version}`;
   button.classList.toggle('primary', info.available);
   button.title = info.available ? 'Bấm để cập nhật, không cần tắt mở lại' : 'Đang dùng bản mới nhất. Bấm để kiểm tra lại';
@@ -26,9 +33,20 @@ async function check() {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Liệt kê từng phiên bản chưa cập nhật (từ bản đang dùng tới bản mới nhất); không có ghi chú gắn số bản thì chỉ hiện ghi chú mới nhất.
+function fillNotes() {
+  const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
+  const rows = info.history?.length
+    ? info.history.flatMap((v) => [el('li', `v${v.version}`, 'ver'), ...v.notes.map((n) => el('li', n))])
+    : info.notes.slice(0, 1).map((n) => el('li', n));
+  $('#updateNotes').replaceChildren(...rows);
+}
+
 function showNotes() {
-  $('#updateTitle').textContent = `Có bản mới: v${info.latest}`;
-  $('#updateNotes').replaceChildren(...info.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  const count = info.history?.length || 1;
+  $('#updateTitle').textContent = `Có ${count > 1 ? count + ' bản mới' : 'bản mới'}: v${info.version} → v${info.latest}`;
+  $('#updateGo').textContent = count > 1 ? `⬇ Cập nhật toàn bộ (${count} bản)` : '⬇ Cập nhật ngay';
+  fillNotes();
   $('#updateConfirm').hidden = false;
   $('#updateBar').hidden = true;
   $('#updateStep').textContent = '';
@@ -41,7 +59,7 @@ async function install(auto) {
   const bar = $('#updateBar');
   const step = (percent, label) => { bar.value = percent; $('#updateStep').textContent = `${label} ${percent}%`; };
   $('#updateTitle').textContent = auto ? `Đang cập nhật phần mềm lên v${info.latest}, vui lòng chờ…` : `Đang cập nhật lên v${info.latest}`;
-  $('#updateNotes').replaceChildren(...info.notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  fillNotes();
   $('#updateConfirm').hidden = true;
   bar.hidden = false;
   if (!dialog.open) dialog.showModal();

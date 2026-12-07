@@ -25,10 +25,13 @@
   <div id="banner" hidden></div>
   <header>
     <strong class="logo"><img src="icon.png" alt="" width="28" height="28">Con Cat Edit Video</strong>
+    <span class="hl">Dự án:</span>
     <select id="projectSelect" title="Chọn dự án"></select>
-    <input id="projectName" title="Tên dự án">
+    <input id="projectName" title="Tên dự án" hidden>
+    <button id="renameProject" class="ghost" title="Đổi tên dự án đang chọn">✎ Sửa tên</button>
     <button id="newProject">+ Dự án</button>
     <button id="deleteProject" class="ghost" title="Xóa dự án">🗑</button>
+    <span class="hl">Khung:</span>
     <select id="ratio" title="Tỉ lệ khung hình">
       <option value="9:16">Dọc 9:16</option>
       <option value="16:9">Ngang 16:9</option>
@@ -36,9 +39,12 @@
     </select>
     <span class="grow"></span>
     <span id="saveState" class="muted"></span>
+    <span id="accounts" class="accounts" title="Tình trạng tài khoản tạo ảnh và video. Bấm để mở Cài đặt"></span>
+    <span id="gptNotice" class="gptNotice" hidden></span>
     <button id="devPublish" title="Chỉ thấy trên máy phát triển (có Git)" hidden>🚀 Đẩy lên GitHub</button>
     <span id="devVersion" class="muted" title="Bản đang có trên GitHub" hidden></span>
     <button id="update" title="Phiên bản">v…</button>
+    <button id="openAuto" title="AI làm cả video theo chủ đề kênh: kịch bản, giọng, ảnh, dựng">🎬 Video AI theo chủ đề</button>
     <button id="openProducts" title="Sản phẩm TikTok Shop và video review">🔥 Sản phẩm</button>
     <button id="openSettings">⚙ Cài đặt</button>
     <button id="openExport" class="primary">⬆ Xuất video</button>
@@ -76,6 +82,23 @@
     </div>
     <div class="prNote muted">ChoCode không trả về giá, hoa hồng, lượt bán hay doanh thu. “Hot” ở đây xếp theo lượt xem video review; hoa hồng bạn tự ghi vào từng sản phẩm. <span id="prStatus"></span></div>
     <div class="prBody"><div id="prList"></div><div id="prDetail"></div></div>
+  </div>
+
+  <div id="autoPage" hidden>
+    <div class="row auBar">
+      <b>🎬 Video AI</b>
+      <span class="hl">Chủ đề kênh:</span>
+      <select id="auTheme" title="Chủ đề kênh"></select>
+      <button id="auThemeDel" class="ghost" title="Xóa chủ đề kênh đang chọn">🗑 Xóa chủ đề</button>
+      <button id="auThemeEdit" title="Cách viết, giọng, phong cách ảnh, nhân vật của chủ đề này">⚙ Cài đặt chủ đề</button>
+      <button id="auThemeNew">＋ Chủ đề mới</button>
+      <span class="grow"></span>
+      <button id="auClose" title="Đóng trang Video AI, hiện trình dựng đầy đủ">✕ Đóng</button>
+    </div>
+    <div class="auBody">
+      <aside id="auList"></aside>
+      <div id="auMain"></div>
+    </div>
   </div>
 
   <main>

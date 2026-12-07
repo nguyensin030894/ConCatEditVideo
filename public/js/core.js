@@ -116,6 +116,9 @@ export function freeOverlay(start, dur) {
   return addOverlay() || 'overlay';
 }
 
+// Cầu nối cho các trang ngoài trình dựng (app.js gắn vào lúc khởi động) để mở dự án mà không phải import vòng.
+export const hooks = {};
+
 const listeners = {};
 export const on = (name, fn) => (listeners[name] ||= []).push(fn);
 export const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));

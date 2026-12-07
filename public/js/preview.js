@@ -2,6 +2,7 @@
 import { $, FPS, SIZES, state, emit, on, end, mediaOf, mediaUrl, duration, selectedClip, commit, changed, formatTime, clamp, transitionOf, select, api, layerOf, isSub, subNumber, selectedClips, selectedIds, textGroup, trackMuted } from './core.js';
 import { isGraded } from './grade.js';
 import { beautify } from './beauty.js';
+import { isMotion, motionAt } from './motion.js';
 import { drawText, layoutText, textState, ensureFont, fontOf } from './text.js';
 
 const canvas = $('#preview');
@@ -10,6 +11,14 @@ const players = new Map(); // clipId -> phần tử video/audio
 const images = new Map();
 
 const frameSize = () => SIZES[state.project.ratio];
+
+// Trang khác (VD soạn kiểu phụ đề) có thể tạm vẽ thay cho timeline trên chính khung xem trước này.
+let override = null;
+export function setPreviewOverride(fn) {
+  override = fn;
+  if (fn) { pause(); gizmo.hidden = true; }
+  requestDraw();
+}
 
 // Chữ nằm trên hàng "Chữ" được vẽ đè lên phụ đề; hàng phụ đề số lớn đè lên hàng số nhỏ.
 const textRank = (c) => (isSub(c.track) ? subNumber(c.track) : 100);
@@ -145,12 +154,19 @@ function sync() {
   for (const id of players.keys()) if (!keep.has(id)) release(id);
 }
 
-function rectOf(c, media, W, H) {
+function rectOf(c, media, W, H, t) {
   const base = c.fit === 'cover' ? Math.max(W / media.width, H / media.height) : Math.min(W / media.width, H / media.height);
   const stretch = c.fit === 'stretch';
   const w = (stretch ? W : media.width * base) * c.scale;
   const h = (stretch ? H : media.height * base) * c.scale;
-  return [(W - w) / 2 + c.x * W, (H - h) / 2 + c.y * H, w, h];
+  const left = (W - w) / 2 + c.x * W;
+  const top = (H - h) / 2 + c.y * H;
+  // Ảnh tĩnh có chuyển động chậm: phóng ảnh lên rồi dời khung nhìn, cùng công thức với lúc xuất.
+  if (t !== undefined && c.type === 'image' && isMotion(c.motion) && c.fit !== 'blur') {
+    const { zoom, at } = motionAt(c.motion, (t - c.start) / c.dur);
+    return [left - (zoom - 1) * w * at, top - (zoom - 1) * h * 0.5, w * zoom, h * zoom];
+  }
+  return [left, top, w, h];
 }
 
 function drawClip(g, c, t, k, W, H, j) {
@@ -168,7 +184,7 @@ function drawClip(g, c, t, k, W, H, j) {
     g.drawImage(picture, x, y, w, h);
   }
   g.filter = color;
-  g.drawImage(picture, ...rectOf(c, media, W, H));
+  g.drawImage(picture, ...rectOf(c, media, W, H, t));
   g.restore();
 }
 
@@ -243,6 +259,7 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
+  if (override) { override(ctx, W, H); gizmo.hidden = true; return; }
   const t = state.time;
   const active = state.project.clips.filter((c) => t >= c.start && t < end(c));
   const j = junctions();
@@ -344,6 +361,7 @@ gizmo.addEventListener('pointerdown', (e) => {
 // Lăn chuột trên khung hình để phóng to, thu nhỏ chữ đang chọn.
 let wheelTimer = null;
 canvas.addEventListener('wheel', (e) => {
+  if (override) return;
   const c = !state.playing && anchor();
   if (!c || c.type !== 'text' || !visible(c)) return;
   e.preventDefault();
@@ -424,7 +442,7 @@ export function clearPlayers() {
 
 // Bấm vào hình để chọn clip, giữ và kéo để di chuyển.
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || override) return;
   pause();
   const box = canvas.getBoundingClientRect();
   const [W, H] = frameSize();

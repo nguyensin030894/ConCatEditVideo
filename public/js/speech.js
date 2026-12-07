@@ -21,7 +21,7 @@ function chunkSizes(count, perLine) {
   return Array.from({ length: parts }, (_, i) => Math.min(per, count - i * per)).filter((n) => n > 0);
 }
 
-function subtitles(text, media, start, dur, { look, perLine }, group) {
+export function subtitles(text, media, start, dur, { look, perLine }, group) {
   const words = splitWords(text);
   const times = media.words?.length === words.length ? media.words : estimateWords(text, 0, dur);
   const clips = [];

@@ -6,6 +6,11 @@ Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 folder = fso.GetParentFolderName(WScript.ScriptFullName)
 shell.CurrentDirectory = folder
+' Thieu Node.js hoac FFmpeg thi mo Chay Tool.bat co cua so, de hoi cai.
+If shell.Run("cmd /c where node >nul 2>nul && where ffmpeg >nul 2>nul", 0, True) <> 0 Then
+  shell.Run """" & folder & "\Chay Tool.bat""", 1, False
+  WScript.Quit
+End If
 If Not fso.FolderExists(folder & "\data") Then fso.CreateFolder(folder & "\data")
 extra = ""
 If WScript.Arguments.Count > 0 Then

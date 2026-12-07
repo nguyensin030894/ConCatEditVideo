@@ -45,6 +45,29 @@ export function download(url, dir) {
   });
 }
 
+// Tìm video trên YouTube bằng yt-dlp: chạy ngầm, không cần đăng nhập, không tốn lượt ChoCode.
+export async function searchYouTube(input) {
+  const keyword = String(input || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (!keyword) throw new HttpError(400, 'Nhập tên sản phẩm hoặc thương hiệu');
+  if (!fs.existsSync(PYTHON)) throw new HttpError(400, `Tìm video YouTube cần iContent Studio ở ${HOME}`);
+  const args = ['-I', '-X', 'utf8', '-m', 'yt_dlp', '--ignore-config', '--flat-playlist', '--no-warnings', '--socket-timeout', '30', '-J', '--', `ytsearch30:${keyword}`];
+  const stdout = await new Promise((resolve, reject) => {
+    execFile(PYTHON, args, { windowsHide: true, timeout: 90000, maxBuffer: 2e7 },
+      (error, out) => (error ? reject(new HttpError(502, 'Không tìm được trên YouTube, kiểm tra mạng rồi thử lại')) : resolve(out)));
+  });
+  const videos = (JSON.parse(stdout).entries || []).filter((v) => /^[\w-]{11}$/.test(v?.id)).map((v) => ({
+    url: `https://www.youtube.com/watch?v=${v.id}`,
+    title: String(v.title || '').slice(0, 300),
+    creator: String(v.channel || v.uploader || '').slice(0, 80),
+    cover: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`,
+    seconds: Math.round(Number(v.duration) || 0),
+    views: Math.max(0, Number(v.view_count) || 0),
+  }));
+  // Video đủ ngắn để đọc được lên trước, trong mỗi nhóm giữ thứ tự liên quan của YouTube.
+  videos.sort((a, b) => (a.seconds > MAX_SECONDS) - (b.seconds > MAX_SECONDS));
+  return { keyword, maxSeconds: MAX_SECONDS, videos: videos.slice(0, 20) };
+}
+
 async function readOne(url) {
   const saved = path.join(CACHE, `${crypto.createHash('sha1').update(url).digest('hex')}.json`);
   try { return JSON.parse(fs.readFileSync(saved, 'utf8')); } catch { /* chưa đọc lần nào */ }

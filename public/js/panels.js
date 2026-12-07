@@ -1,5 +1,6 @@
 // Bảng bên trái: media, kịch bản AI, giọng nói; cùng hộp thoại cài đặt, skill và xuất video.
 import { $, state, on, emit, api, busy, toast, uid, mediaUrl, addMediaClip, addText, textClip, commit, changed, save, select, freeStart, snapFrame, formatTime, autoDetach, freeOverlay, videoLength } from './core.js';
+import { SERVICES, loadAccounts } from './accounts.js';
 import { uploadTextFrames, pause } from './preview.js';
 import './speech.js';
 import { voiceSpeed, setVoiceSpeed } from './speed.js';
@@ -354,7 +355,7 @@ $('#voiceSelect').onchange = () => {
 
 /* ---------- Bước 1: nghe thử giọng bằng một câu mẫu cố định ---------- */
 // Câu không đổi nên mỗi giọng chỉ phải đọc một lần, từ đó về sau bấm là nghe ngay.
-const SAMPLE = 'Xin chào, đây là giọng đọc thử của tôi.';
+export const SAMPLE = 'Xin chào, đây là giọng đọc thử của tôi.';
 $('#sampleText').textContent = SAMPLE;
 
 let warmTimer = null;
@@ -481,6 +482,14 @@ async function openSettings() {
       <div class="row" style="margin-top:8px"><button id="vsTest">Kiểm tra kết nối</button><span class="muted" id="st-vs"></span></div>
       <label class="check"><input id="vsClose" type="checkbox" ${s.closeStudio !== 'off' ? 'checked' : ''}> Đóng phần mềm thì tắt luôn VoiceStudio để giải phóng RAM</label>
       <p class="muted">Tùy chọn: chỉ cần khi muốn thêm giọng khác ngoài giọng tiếng Việt có sẵn (xem banner "Cài giọng đọc" ở trang chính). Cài từ github.com/debpalash/VoiceStudio rồi mở app trước khi tạo giọng.</p></div>
+    <div class="box"><b>Tài khoản tạo ảnh và video</b>
+      <p class="muted">Bấm Đăng nhập để mở cửa sổ của dịch vụ, đăng nhập một lần rồi quay lại bấm Kiểm tra. Phần mềm không lưu mật khẩu, phiên đăng nhập nằm trong hồ sơ trình duyệt riêng.</p>
+      ${SERVICES.map(([key, name, use]) => `<div class="accRow"><span class="dot" id="accDot-${key}"></span><b>${name}</b><span class="muted">(${use})</span><span class="muted grow" id="accTxt-${key}">Chưa kiểm tra</span>${key === 'deepseek' ? '<button data-acc-key>Nhập API key</button>' : `<button data-acc-open="${key}">Đăng nhập</button>`}</div>`).join('')}
+      <div class="row" style="margin-top:8px"><button id="accCheck">Kiểm tra tất cả</button></div>
+      <label class="check"><input id="museOwn" type="checkbox" ${s.museOwn === 'on' ? 'checked' : ''}> Video bằng Muse: dùng cửa sổ riêng để cài extension VPN (tạo ảnh vẫn dùng cửa sổ thường, không qua VPN)</label>
+      <label>Hoặc proxy riêng cho Muse (IP Hoa Kỳ hoặc Canada)</label><input id="museProxy" type="password" autocomplete="off" placeholder="${s.museProxyMask ? `Đang dùng ${esc(s.museProxyMask)} — nhập để thay` : 'host:port hoặc host:port:tên:mậtkhẩu (để trống: không dùng)'}">
+      <div class="row" style="margin-top:8px"><button id="museIp">Lưu và kiểm tra IP</button><button id="museNoProxy">Bỏ proxy</button><button id="museRegion">Mở cửa sổ Muse VPN</button><span class="muted" id="st-muse"></span></div>
+      <p class="muted">Chọn một trong hai cách. Không nên dùng proxy hay VPN không rõ nguồn gốc vì bạn đăng nhập tài khoản qua nó. Cửa sổ riêng cần đăng nhập Muse lại một lần. Đổi vùng có thể trái điều khoản của Muse và làm tài khoản bị khóa.</p></div>
     <div class="box"><b>ChoCode: sản phẩm TikTok Shop</b>
       <label>API key</label><input id="ccKey" type="password" autocomplete="off" placeholder="${s.chocodeKeyMask ? `Đã lưu ${esc(s.chocodeKeyMask)} — nhập để thay` : 'Dán API key ChoCode'}">
       <p class="muted">Tự lấy key: vào <a href="https://chocode.com.vn" target="_blank" rel="noreferrer">chocode.com.vn</a> → đăng ký/đăng nhập → mục Profile → copy API key (gói miễn phí: 10 lượt/phút, 1.000 lượt/tháng). Dùng cho trang 🔥 Sản phẩm. Tool chỉ gửi key, từ khóa và mã sản phẩm cho ChoCode, không đụng tới cookie TikTok.</p></div>
@@ -490,8 +499,41 @@ async function openSettings() {
     if (d('#dsKey').value.trim()) json.deepseekKey = d('#dsKey').value;
     if (d('#vsKey').value.trim()) json.voiceKey = d('#vsKey').value;
     if (d('#ccKey').value.trim()) json.chocodeKey = d('#ccKey').value;
+    json.museOwn = d('#museOwn').checked ? 'on' : '';
+    if (d('#museProxy').value.trim()) json.museProxy = d('#museProxy').value;
     await api('/api/settings', { method: 'PUT', json });
   };
+  const paintAcc = (a) => {
+    for (const [key, name] of SERVICES) {
+      const s = a[key] || { state: 'unknown', detail: '' };
+      const blocked = key === 'chatgpt' && a.blockedUntil > Date.now();
+      d(`#accDot-${key}`).className = `dot ${s.state}`;
+      d(`#accTxt-${key}`).textContent = blocked ? `Hết lượt tạo ảnh, dùng lại lúc ${new Date(a.blockedUntil).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}` : s.state === 'ok' ? (key === 'deepseek' ? 'Đã có API key' : 'Đã đăng nhập') : s.state === 'out' ? (key === 'deepseek' ? 'Chưa có API key' : 'Chưa đăng nhập') : s.detail || 'Chưa kiểm tra';
+    }
+  };
+  loadAccounts(false).then(paintAcc).catch(() => {});
+  d('#museOwn').onchange = () => api('/api/settings', { method: 'PUT', json: { museOwn: d('#museOwn').checked ? 'on' : '' } }).catch((e) => toast(e.message, true));
+  d('#museIp').onclick = () => busy(d('#museIp'), 'Đang kiểm tra…', async () => {
+    d('#st-muse').textContent = '';
+    await persist();
+    const at = await api('/api/muse/location');
+    d('#st-muse').textContent = `${at.ok ? '✅' : '⚠️'} Muse đang ra IP ${at.ip} (${at.country})${at.ok ? '' : ', chưa phải Hoa Kỳ / Canada'}`;
+  });
+  d('#museRegion').onclick = () => busy(d('#museRegion'), 'Đang mở…', async () => { await persist(); await api('/api/muse/open-region', { method: 'POST' }); });
+  d('#museNoProxy').onclick = () => busy(d('#museNoProxy'), 'Đang bỏ…', async () => {
+    await api('/api/settings', { method: 'PUT', json: { museProxy: '' } });
+    d('#museProxy').value = '';
+    d('#museProxy').placeholder = 'host:port hoặc host:port:tên:mậtkhẩu (để trống: không dùng)';
+    d('#st-muse').textContent = 'Đã bỏ proxy';
+  });
+  d('#accCheck').onclick = () => busy(d('#accCheck'), 'Đang kiểm tra…', async () => paintAcc(await loadAccounts(true)));
+  dialog.querySelectorAll('[data-acc-key]').forEach((button) => { button.onclick = () => { d('#dsKey').scrollIntoView({ block: 'center' }); d('#dsKey').focus(); }; });
+  dialog.querySelectorAll('[data-acc-open]').forEach((button) => {
+    button.onclick = () => busy(button, 'Đang mở…', async () => {
+      await api(`/api/${button.dataset.accOpen}/open`, { method: 'POST' });
+      toast('Đã mở cửa sổ. Đăng nhập xong thì bấm Kiểm tra tất cả.');
+    });
+  });
   d('#setSave').onclick = () => busy(d('#setSave'), 'Đang lưu…', async () => { await persist(); dialog.close(); voicesLoaded = false; toast('Đã lưu cài đặt'); });
   d('#dsTest').onclick = () => busy(d('#dsTest'), 'Đang thử…', async () => {
     await persist();

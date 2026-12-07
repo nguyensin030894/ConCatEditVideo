@@ -2,6 +2,7 @@
 // Với bản cài từ GitHub (không ai sửa file tại chỗ): kiểm tra xem repo có bản mới hơn không, tải về và
 // thay thế trước khi khởi động lại, để cộng đồng chỉ cần bấm nút Cập nhật, không cần tự tải thủ công.
 import fs from 'node:fs';
+import * as chatgpt from './chatgpt.js';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -77,6 +78,19 @@ export const forgetRemote = () => { remoteCache.at = 0; };
 // đóng): nếu có bản mới thì giao diện tự cập nhật ngay, không cần người dùng bấm nút.
 let firstStatusCall = true;
 
+const NOTE = /^v(d+(?:.d+)*): ([sS]*)$/;
+// Gom các ghi chú có gắn số bản ("v1.35.0: ...") thành từng phiên bản mới hơn bản đang chạy, mới nhất trước.
+function historyOf(notes, from, to) {
+  const map = new Map();
+  for (const n of notes) {
+    const m = NOTE.exec(n);
+    if (!m || !isNewer(m[1], from) || isNewer(m[1], to)) continue;
+    if (!map.has(m[1])) map.set(m[1], []);
+    map.get(m[1]).push(m[2]);
+  }
+  return [...map].sort((a, b) => (isNewer(a[0], b[0]) ? -1 : 1)).map(([version, list]) => ({ version, notes: list }));
+}
+
 export async function status() {
   const freshBoot = firstStatusCall;
   firstStatusCall = false;
@@ -90,10 +104,14 @@ export async function status() {
   }
   const remote = await cachedRemote();
   const useRemote = remote && isNewer(remote.version, local.version);
+  const latest = useRemote ? remote.version : local.version;
+  const notes = useRemote ? (remote.releaseNotes || []) : local.notes;
   return {
     version: running.version, boot: running.boot,
-    latest: useRemote ? remote.version : local.version,
-    notes: useRemote ? (remote.releaseNotes || []) : local.notes,
+    latest,
+    notes: notes.map((n) => NOTE.exec(n)?.[2] ?? n),
+    gptBlockedUntil: chatgpt.blockedUntil(),
+    history: historyOf(notes, running.version, latest),
     available: Boolean(local.changed || useRemote),
     github: remote?.version || null, // bản trên GitHub, để máy phát triển so sánh nhanh với bản đang chạy
     freshBoot, // true ở lần kiểm tra đầu sau khi mở phần mềm: dùng để tự cập nhật, không cần người dùng bấm nút

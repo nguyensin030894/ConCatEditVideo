@@ -22,7 +22,9 @@ function change(edit) {
 
 export function view() {
   const { products, ...rest } = load();
-  return { ...rest, configured: !!getSettings().chocodeKey, products: Object.values(products) };
+  // Hàng lạc đề đã lỡ lưu từ trước cũng không hiện nữa.
+  const shown = Object.values(products).filter((p) => p.keywords.some((k) => relevant(p.title, p.videos, k)));
+  return { ...rest, configured: !!getSettings().chocodeKey, products: shown };
 }
 
 async function request(endpoint, params) {
@@ -81,12 +83,25 @@ function matches(title, keyword) {
   return keyword.toLocaleLowerCase('vi').split(/\s+/).every((w) => have.includes(w));
 }
 
+// Không có hàng đúng từ khóa thì ChoCode trả về sản phẩm chẳng liên quan (tìm sách ra máy cạo râu).
+// Chỉ nhận khi tên sản phẩm hoặc mô tả một video chứa phần lớn các chữ của từ khóa.
+const wordsOf = (s) => String(s).normalize('NFC').toLocaleLowerCase('vi').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function resembles(content, keyword) {
+  const want = [...new Set(wordsOf(keyword))];
+  const have = new Set(wordsOf(content));
+  const need = want.length <= 2 ? want.length : Math.ceil(want.length * 0.6);
+  return want.filter((w) => have.has(w)).length >= need;
+}
+const relevant = (title, videos, keyword) => matches(title, keyword) || [title, ...videos.map((v) => v.desc)].some((c) => resembles(c, keyword));
+
 function keep(catalog, raw, keyword) {
   const id = text(raw?.product_id, 30);
   if (!/^\d{8,}$/.test(id) || !raw.title) return false;
   const old = catalog.products[id] || { id, keywords: [], videos: [], commission: null, videosAt: 0, matched: false };
   const categories = many(raw.categories).sort((a, b) => a.level - b.level).map((c) => text(c.category_name, 80)).filter(Boolean);
   const title = text(raw.title);
+  const found = [...many(raw.affiliate_video), ...many(raw.affiliate_videos)].map(toVideo).filter(Boolean);
+  if (!relevant(title, found, keyword)) return false;
   catalog.products[id] = {
     ...old,
     title,
@@ -96,7 +111,7 @@ function keep(catalog, raw, keyword) {
     categories: categories.length ? categories : old.categories || [],
     keywords: [...new Set([...old.keywords, keyword])],
     matched: old.matched || matches(title, keyword),
-    videos: mergeVideos(old.videos, [...many(raw.affiliate_video), ...many(raw.affiliate_videos)].map(toVideo)),
+    videos: mergeVideos(old.videos, found),
     seenAt: Date.now(),
   };
   return true;

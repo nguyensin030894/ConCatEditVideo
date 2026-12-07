@@ -3,6 +3,7 @@ import { $, state, on, selectedClip, selectedClips, select, removeClip, mediaOf,
 import { previewRange } from './preview.js';
 import { el, field, slider, choice, group, percent, seconds } from './controls.js';
 import { GRADE_DEFAULT, isGraded } from './grade.js';
+import { MOTIONS } from './motion.js';
 import { textFields, groupStyleFields } from './textinspector.js';
 import { makeCaptions } from './captions.js';
 
@@ -168,6 +169,10 @@ function render() {
     full.onclick = () => { Object.assign(c, { fit: 'cover', scale: 1, x: 0, y: 0 }); commit(); render(); };
     parts.push(el('div', { className: 'field' }, full));
     parts.push(choice(c, 'fit', 'Khung hình', [['cover', 'Lấp đầy (cắt mép)'], ['contain', 'Vừa khung'], ['blur', 'Vừa khung + nền mờ'], ['stretch', 'Kéo giãn (méo hình)']]));
+    if (c.type === 'image') {
+      c.motion ||= '';
+      parts.push(choice(c, 'motion', 'Chuyển động ảnh', Object.entries(MOTIONS)));
+    }
     parts.push(slider(c, 'scale', 'Phóng to', 0.1, 4, 0.01, percent));
     parts.push(slider(c, 'x', 'Vị trí ngang', -1, 1, 0.01, percent));
     parts.push(slider(c, 'y', 'Vị trí dọc', -1, 1, 0.01, percent));

@@ -9,6 +9,8 @@ const MAX_LINKS = 5;
 const page = $('#productPage');
 let data = { products: [], keywords: [] };
 let current = null; // mã sản phẩm đang mở
+const YT = 'youtube'; // mã của mục kết quả tìm trên YouTube
+let tube = null; // kết quả tìm YouTube của lần tìm gần nhất, không lưu xuống đĩa
 const picked = new Map(); // link video đã tích -> true
 
 const el = (tag, props = {}, ...children) => {
@@ -53,8 +55,15 @@ function renderList() {
       el('span', { className: 'prTags' },
         p.commission !== null && el('em', { textContent: `Hoa hồng ${p.commission}%` }),
         !p.matched && el('em', { className: 'warn', textContent: 'Không khớp từ khóa' }))))));
-  if (!list.length) {
+  if (!list.length && !tube) {
     $('#prList').replaceChildren(el('p', { className: 'muted', textContent: data.products.length ? 'Không có sản phẩm nào hợp bộ lọc.' : 'Chưa có sản phẩm. Gõ tên thương hiệu hoặc sản phẩm ở trên rồi bấm Tìm.' }));
+  }
+  if (tube) {
+    $('#prList').prepend(el('button', { className: `prCard${current === YT ? ' on' : ''}`, onclick: () => open(YT) },
+      picture(tube.videos[0]?.cover, 'prCover'),
+      el('div', { className: 'prInfo' },
+        el('b', { textContent: `▶ Video YouTube: ${tube.keyword}` }),
+        el('span', { className: 'muted', textContent: `${tube.videos.length} video tìm được` }))));
   }
   $('#prCount').textContent = `${list.length}/${data.products.length} sản phẩm`;
 }
@@ -79,29 +88,57 @@ function apply(next) {
   render();
 }
 
+function tickBox(url) {
+  const tick = el('input', { type: 'checkbox', checked: picked.has(url) });
+  tick.onchange = () => {
+    if (tick.checked && picked.size >= MAX_LINKS) { tick.checked = false; return toast(`Chọn tối đa ${MAX_LINKS} video`, true); }
+    if (tick.checked) picked.set(url, true); else picked.delete(url);
+    renderDetail();
+  };
+  return tick;
+}
+
+function writeButton(topic) {
+  const write = el('button', { className: 'primary wide', textContent: `✍ Viết kịch bản theo video đã chọn (${picked.size})`, disabled: !picked.size });
+  write.onclick = () => busy(write, 'Đang chuyển…', async () => {
+    if (!(await useReference(topic, [...picked.keys()]))) return;
+    close();
+    toast('Đã đưa link sang tab Kịch bản AI. Kiểm tra rồi bấm Viết kịch bản.');
+  });
+  return write;
+}
+
+function renderTube(box) {
+  const videos = tube.videos.map((v) => {
+    const long = v.seconds > tube.maxSeconds;
+    const tick = tickBox(v.url);
+    tick.disabled = long;
+    return el('div', { className: 'prVideo' },
+      el('label', { className: 'check' }, tick, picture(v.cover, 'prShot')),
+      el('div', { className: 'prInfo' },
+        el('b', { textContent: v.title }),
+        el('span', { className: 'muted', textContent: v.creator }),
+        el('span', { textContent: `👁 ${short(v.views)}${v.seconds ? ` · ${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, '0')}` : ''}${long ? ` · dài hơn ${tube.maxSeconds / 60} phút, không đọc được` : ''}` }),
+        outside(v.url, 'Xem trên YouTube ↗')));
+  });
+  box.replaceChildren(
+    el('div', { className: 'row prMore' }, el('b', { className: 'grow', textContent: `Video YouTube: ${tube.keyword} (${videos.length})` })),
+    ...(videos.length ? videos : [el('p', { className: 'muted', textContent: 'YouTube không có video nào cho từ khóa này.' })]),
+    writeButton(tube.keyword));
+}
+
 function renderDetail() {
   const box = $('#prDetail');
+  if (current === YT && tube) return renderTube(box);
   const p = data.products.find((x) => x.id === current);
   if (!p) return box.replaceChildren(el('p', { className: 'muted', textContent: 'Bấm một sản phẩm để xem video các kênh đang review.' }));
   const rate = el('input', { type: 'number', min: 0, max: 100, step: 0.5, value: p.commission ?? '', placeholder: '%' });
   rate.onchange = () => api(`/api/products/${p.id}`, { method: 'PUT', json: { commission: rate.value } }).then(replace, (e) => toast(e.message, true));
-  const write = el('button', { className: 'primary wide', textContent: `✍ Viết kịch bản theo video đã chọn (${picked.size})`, disabled: !picked.size });
-  write.onclick = () => busy(write, 'Đang chuyển…', async () => {
-    if (!(await useReference(p.title, [...picked.keys()]))) return;
-    close();
-    toast('Đã đưa link sang tab Kịch bản AI. Kiểm tra rồi bấm Viết kịch bản.');
-  });
   const more = el('button', { textContent: p.videosAt ? '⟳ Tìm thêm video (1 lượt)' : 'Tìm video review (1 lượt)' });
   more.onclick = () => busy(more, 'Đang tìm…', () => loadVideos(p.id));
   const videos = p.videos.map((v) => {
-    const tick = el('input', { type: 'checkbox', checked: picked.has(v.url) });
-    tick.onchange = () => {
-      if (tick.checked && picked.size >= MAX_LINKS) { tick.checked = false; return toast(`Chọn tối đa ${MAX_LINKS} video`, true); }
-      if (tick.checked) picked.set(v.url, true); else picked.delete(v.url);
-      renderDetail();
-    };
     return el('div', { className: 'prVideo' },
-      el('label', { className: 'check' }, tick, picture(v.cover && `/api/products/cover/${v.id}`, 'prShot')),
+      el('label', { className: 'check' }, tickBox(v.url), picture(v.cover && `/api/products/cover/${v.id}`, 'prShot')),
       el('div', { className: 'prInfo' },
         el('b', { textContent: v.creator || v.handle || 'Kênh TikTok' }),
         el('span', { className: 'muted', textContent: v.desc }),
@@ -123,7 +160,7 @@ function renderDetail() {
     el('div', { className: 'row' }, el('span', { textContent: 'Hoa hồng (bạn tự ghi) %' }), rate, el('span', { className: 'grow' }), drop),
     el('div', { className: 'row prMore' }, el('b', { className: 'grow', textContent: `Video review (${p.videos.length})` }), more),
     ...(videos.length ? videos : [el('p', { className: 'muted', textContent: p.videosAt ? 'ChoCode không trả về video nào cho sản phẩm này.' : 'Chưa tìm video.' })]),
-    write);
+    writeButton(p.title));
 }
 
 function replace(product) {
@@ -183,11 +220,26 @@ $('#prClose').onclick = close;
 $('#prRefresh').onclick = reload;
 $('#prSearch').onclick = () => busy($('#prSearch'), 'Đang tìm…', async () => {
   const keyword = $('#prWord').value.trim();
-  const next = await api('/api/products/search', { method: 'POST', json: { keyword } });
+  if (!keyword) throw new Error('Nhập tên sản phẩm hoặc thương hiệu');
+  status('Đang tìm trên ChoCode và YouTube…');
+  tube = null;
+  if (current === YT) { current = null; picked.clear(); }
+  renderList();
+  renderDetail();
+  const [shop, youtube] = await Promise.allSettled([
+    api('/api/products/search', { method: 'POST', json: { keyword } }),
+    api('/api/products/youtube', { method: 'POST', json: { keyword } }),
+  ]);
   $('#prFilter').value = '';
   $('#prSort').value = 'seen';
-  apply(next);
-  status(next.found ? `“${keyword}”: ${next.found} sản phẩm` : `“${keyword}”: ChoCode không trả về sản phẩm nào. Thử tên thương hiệu.`, !next.found);
+  if (youtube.status === 'fulfilled') tube = youtube.value;
+  if (shop.status === 'fulfilled') apply(shop.value); else render();
+  const found = shop.value?.found || 0;
+  if (!found && tube?.videos.length) open(YT);
+  const shopText = shop.status === 'rejected' ? shop.reason.message : found ? `${found} sản phẩm` : 'ChoCode không có sản phẩm khớp';
+  const tubeText = tube ? `${tube.videos.length} video YouTube` : youtube.reason.message;
+  status(`“${keyword}”: ${shopText} · ${tubeText}. `, !found && !tube?.videos.length);
+  $('#prStatus').append(outside(`https://www.tiktok.com/search/video?q=${encodeURIComponent(`review ${keyword}`)}`, 'Tìm thêm trên TikTok ↗'));
 });
 $('#prWord').onkeydown = (e) => { if (e.key === 'Enter') $('#prSearch').click(); };
 for (const id of ['prFilter', 'prCategory', 'prViews', 'prRate', 'prExact', 'prSort']) $(`#${id}`).addEventListener('input', renderList);

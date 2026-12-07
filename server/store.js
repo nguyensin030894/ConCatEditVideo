@@ -43,6 +43,8 @@ const DEFAULTS = {
   voiceUrl: 'http://127.0.0.1:3900',
   voiceKey: '',
   chocodeKey: '',
+  museProxy: '', // proxy chỉ dùng cho trình duyệt Muse
+  museOwn: '', // 'on': Muse chạy trình duyệt riêng để cài extension VPN
   voiceId: 'vn:Adam',
   closeStudio: 'on', // đóng phần mềm thì tắt luôn VoiceStudio
 };
@@ -57,9 +59,9 @@ export function saveSettings(patch) {
 }
 // Không bao giờ gửi key đầy đủ ra giao diện.
 export function publicSettings() {
-  const { deepseekKey, voiceKey, chocodeKey, ...rest } = getSettings();
+  const { deepseekKey, voiceKey, chocodeKey, museProxy, ...rest } = getSettings();
   const mask = (k) => (k ? '••••' + k.slice(-4) : '');
-  return { ...rest, deepseekKeyMask: mask(deepseekKey), voiceKeyMask: mask(voiceKey), chocodeKeyMask: mask(chocodeKey) };
+  return { ...rest, deepseekKeyMask: mask(deepseekKey), voiceKeyMask: mask(voiceKey), chocodeKeyMask: mask(chocodeKey), museProxyMask: museProxy.replace(/^.*@/, '').replace(/^(?:\w+:\/\/)?([^:]+:\d+).*$/, '$1') };
 }
 
 export function projectDir(id) {

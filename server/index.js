@@ -10,12 +10,24 @@ import * as asr from './asr.js';
 import * as previews from './previews.js';
 import * as narration from './narrate.js';
 import * as music from './music.js';
+import * as sfx from './sfx.js';
+import * as flow from './flow.js';
+import * as publish from './publish.js';
+import * as muse from './muse.js';
+import * as museProxy from './museproxy.js';
+import * as accounts from './accounts.js';
+import * as flowAccounts from './flowaccounts.js';
 import * as studio from './studio.js';
 import * as products from './products.js';
 import * as license from './license.js';
 import * as voicesetup from './voicesetup.js';
 import * as devpublish from './devpublish.js';
+import * as themes from './themes.js';
+import * as styles from './styles.js';
+import * as auto from './auto.js';
+import * as chatgpt from './chatgpt.js';
 import { openFolder } from './openfolder.js';
+import { searchYouTube } from './reference.js';
 import { ensureDesktopShortcut } from './shortcut.js';
 import { importUpload, ensureWave, isProcessing, resumePending } from './media.js';
 import { exportVideo } from './export.js';
@@ -60,11 +72,12 @@ const notify = (event) => clients.forEach((res) => res.write(`data: ${JSON.strin
 function scheduleExit(delay = 6000) {
   clearTimeout(idleTimer);
   if (!APP_MODE || updating || clients.size) return;
-  idleTimer = setTimeout(() => (exportJob || isProcessing() ? scheduleExit(2000) : shutdown()), delay);
+  idleTimer = setTimeout(() => (exportJob || isProcessing() || auto.running() ? scheduleExit(2000) : shutdown()), delay);
 }
 
 async function shutdown() {
   if (opened && store.getSettings().closeStudio !== 'off') await studio.close();
+  await chatgpt.close().catch(() => {});
   if (!clients.size) process.exit(0); // vừa mở lại cửa sổ trong lúc đang tắt thì chạy tiếp
 }
 
@@ -137,11 +150,17 @@ route('POST', '/api/projects/:id/export', async (req, res, [id]) => {
   if (exportJob) throw new HttpError(409, 'Đang xuất một video khác');
   const options = await jsonBody(req, 2e7);
   store.projectDir(id);
+  options.folder = auto.exportFolder(id); // video AI nằm trong thư mục riêng của dự án
   const controller = new AbortController();
   exportJob = controller;
-  const tell = (event) => notify({ type: 'export', tag: options.tag === 'ai' ? 'ai' : undefined, ...event });
+  const tell = (event) => notify({ type: 'export', tag: ['ai', 'auto'].includes(options.tag) ? options.tag : undefined, ...event });
   exportVideo(id, options, (percent, label) => tell({ state: 'running', percent, label }), controller.signal)
-    .then((r) => tell({ state: 'done', ...r }))
+    .then((r) => {
+      try { auto.afterExport(id, r.name); } catch { /* thiếu ảnh bìa hay ghi chú thì thôi */ }
+      tell({ state: 'done', ...r });
+      // Bật "mở trang đăng" thì mở trình duyệt điền sẵn bài (không bấm Đăng).
+      if (Array.isArray(options.publish) && options.publish.length) publish.open(id, r.name, options.publish, notify).catch((e) => notify({ type: 'publish', projectId: id, platform: '', state: 'manual', message: e.message }));
+    })
     .catch((e) => tell({ state: 'error', error: controller.signal.aborted ? 'Đã hủy xuất video' : e.message }))
     .finally(() => { exportJob = null; });
 });
@@ -156,7 +175,7 @@ route('GET', '/api/fonts/system', () => systemFonts());
 route('POST', '/api/fonts', async (req, res, p, q) => saveFont(q.get('name') || '', await body(req, 3e7)));
 
 route('GET', '/api/settings', () => store.publicSettings());
-route('PUT', '/api/settings', async (req) => { store.saveSettings(await jsonBody(req)); return store.publicSettings(); });
+route('PUT', '/api/settings', async (req) => { const body = await jsonBody(req); if (body.museProxy) museProxy.parse(body.museProxy); store.saveSettings(body); return store.publicSettings(); });
 route('GET', '/api/deepseek/models', async () => ({ models: await ai.deepseekModels() }));
 route('GET', '/api/ai/status', (req, res, p, q) => ai.connection(q.get('provider')));
 route('POST', '/api/cli/:name/check', (req, res, [name]) => ai.cliStatus(name));
@@ -191,6 +210,7 @@ route('GET', '/api/products', () => products.view());
 route('POST', '/api/products/refresh', () => products.refresh());
 route('GET', '/api/products/cover/:video', async (req, res, [video]) => serveFile(req, res, await products.cover(video)));
 route('POST', '/api/products/search', async (req) => products.search((await jsonBody(req)).keyword));
+route('POST', '/api/products/youtube', async (req) => searchYouTube((await jsonBody(req)).keyword));
 route('POST', '/api/products/unfollow', async (req) => products.unfollow((await jsonBody(req)).keyword));
 route('POST', '/api/products/:id/videos', (req, res, [id]) => products.videos(id));
 route('PUT', '/api/products/:id', async (req, res, [id]) => products.note(id, (await jsonBody(req)).commission));
@@ -201,7 +221,55 @@ route('POST', '/api/music', async (req) => music.addLink((await jsonBody(req)).u
 route('GET', '/api/music/:id/audio', (req, res, [id]) => serveFile(req, res, music.fileOf(id)));
 route('PUT', '/api/music/:id', async (req, res, [id]) => music.rename(id, (await jsonBody(req)).name));
 route('DELETE', '/api/music/:id', (req, res, [id]) => music.remove(id));
+route('POST', '/api/projects/:id/sfx/:name', (req, res, [id, name]) => sfx.addToProject(id, name, notify));
 route('POST', '/api/projects/:id/music/:track', (req, res, [id, track]) => music.addToProject(id, track, notify));
+
+/* Video AI theo chủ đề */
+route('GET', '/api/themes', () => themes.list());
+route('POST', '/api/themes', async (req) => themes.save(await jsonBody(req)));
+route('DELETE', '/api/themes/:id', (req, res, [id]) => themes.remove(id));
+route('POST', '/api/themes/:id/ref', async (req, res, [id], q) => themes.addRef(id, q.get('name') || 'anh.png', await body(req, 9e6)));
+route('GET', '/api/themes/:id/ref/:file', (req, res, [id, file]) => serveFile(req, res, themes.refFile(id, file)));
+route('GET', '/api/styles', () => styles.list());
+route('POST', '/api/styles', async (req) => styles.save(await jsonBody(req)));
+route('DELETE', '/api/styles/:id', (req, res, [id]) => styles.remove(id));
+route('POST', '/api/styles/:id/ref', async (req, res, [id], q) => styles.addRef(id, q.get('name') || 'anh.png', await body(req, 9e6)));
+route('GET', '/api/styles/:id/ref/:file', (req, res, [id, file]) => serveFile(req, res, styles.refFile(id, file)));
+route('POST', '/api/themes/:id/ideas', async (req, res, [id]) => { const b = await jsonBody(req); return auto.ideas(id, b.avoid || [], b.provider); });
+route('GET', '/api/auto-groups/:id', (req, res, [id]) => auto.groupGet(id));
+route('PUT', '/api/auto-groups/:id', async (req, res, [id]) => auto.groupSave(id, await jsonBody(req)));
+route('GET', '/api/auto', () => auto.list());
+route('POST', '/api/auto', async (req) => { const b = await jsonBody(req); return auto.create(b.themeId, b.topic, b.groupId); });
+route('GET', '/api/auto/:id', (req, res, [id]) => auto.get(id));
+route('PUT', '/api/auto/:id', async (req, res, [id]) => auto.edit(id, await jsonBody(req, 2e6)));
+route('POST', '/api/auto/:id/script', async (req, res, [id]) => auto.script(id, await jsonBody(req), notify));
+route('POST', '/api/auto/:id/voices', (req, res, [id]) => auto.voices(id, notify));
+route('POST', '/api/auto/:id/publish', async (req, res, [id]) => { const b = await jsonBody(req); return publish.open(id, b.name, b.platforms, notify); });
+route('POST', '/api/auto/:id/speech', (req, res, [id]) => auto.speech(id));
+route('POST', '/api/auto/:id/flow', async (req, res, [id]) => auto.flowVideos(id, await jsonBody(req), notify));
+route('GET', '/api/flow', () => flow.status());
+route('POST', '/api/flow/open', () => flow.open());
+const publicFlow = () => flowAccounts.all().map(({ id, name, email, credits, refreshAt, checkedAt }) => ({ id, name, email, credits, refreshAt, checkedAt }));
+route('GET', '/api/flow/accounts', () => publicFlow());
+route('POST', '/api/flow/accounts', async () => { const a = flowAccounts.add(); await flow.open(a.id).catch(() => {}); return publicFlow(); });
+route('DELETE', '/api/flow/accounts/:id', (req, res, [id]) => { flowAccounts.remove(id); return publicFlow(); });
+route('POST', '/api/flow/accounts/:id/open', async (req, res, [id]) => flow.open(id));
+route('POST', '/api/flow/accounts/:id/check', async (req, res, [id]) => { await flow.credits(id); return publicFlow(); });
+route('POST', '/api/auto/:id/images', async (req, res, [id]) => auto.images(id, await jsonBody(req), notify));
+route('POST', '/api/auto/:id/thumbnail-art', async (req, res, [id]) => auto.thumbArt(id, await jsonBody(req), notify));
+route('POST', '/api/auto/:id/post', async (req, res, [id]) => auto.post(id, await jsonBody(req), notify));
+route('GET', '/api/auto/:id/thumbnail', (req, res, [id]) => serveFile(req, res, auto.thumbPath(id)));
+route('POST', '/api/auto/:id/scene/:scene/image', (req, res, [id, scene], q) => auto.ownImage(id, scene, req, q.get('name') || 'anh.png', notify));
+route('DELETE', '/api/auto/run', () => { auto.cancel(); });
+route('DELETE', '/api/auto/:id/run', (req, res, [id]) => { auto.cancel(id); });
+route('GET', '/api/accounts', (req, res, p, q) => accounts.get(q.get('fresh') === '1'));
+route('GET', '/api/muse', () => muse.status());
+route('GET', '/api/muse/location', () => muse.location());
+route('POST', '/api/muse/open-region', () => muse.openRegion());
+route('POST', '/api/muse/open', () => muse.open());
+route('GET', '/api/chatgpt', () => chatgpt.status());
+route('POST', '/api/chatgpt/open', () => chatgpt.open());
+route('POST', '/api/chatgpt/hide', async () => { await chatgpt.hide(); return chatgpt.status(); });
 
 route('GET', '/api/license', () => license.status());
 route('POST', '/api/license', async (req) => license.activate((await jsonBody(req)).key));
@@ -215,7 +283,7 @@ route('POST', '/api/devpublish', async (req) => {
 
 route('GET', '/api/version', () => update.status());
 route('POST', '/api/update', async () => {
-  const busy = () => exportJob || isProcessing() || working > 1; // 1 là chính yêu cầu này
+  const busy = () => exportJob || isProcessing() || auto.running() || working > 1; // 1 là chính yêu cầu này
   if (updating || busy()) throw new HttpError(409, 'Tool đang làm việc (xuất, xử lý video hoặc tạo giọng). Đợi xong rồi cập nhật.');
   updating = true;
   try { await update.apply(); }

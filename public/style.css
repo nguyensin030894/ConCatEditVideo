@@ -257,3 +257,150 @@ dialog .end[hidden] { display: none; }
 .prShot { width: 64px; height: 96px; background: #000; border-radius: 6px; overflow: hidden; }
 #prDetail > button.wide { position: sticky; bottom: 0; }
 @media (max-width: 900px) { .prBody { grid-template-columns: 1fr 320px; } }
+
+/* Video AI theo chủ đề */
+/* Trang Video AI chiếm cột trái; xem trước, bảng thuộc tính bên phải và timeline phía dưới vẫn hiện và dùng được. */
+:root { --auW: clamp(560px, 46vw, 900px); }
+body.auOpen main { grid-template-columns: var(--auW) minmax(0, 1fr) 270px; }
+#autoPage { position: fixed; inset: 48px auto 322px 0; width: var(--auW); z-index: 8; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg); }
+#autoPage[hidden] { display: none; }
+.auBar { flex-wrap: wrap; }
+.auBar select { max-width: 260px; }
+.auBody { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(250px, 24%, 340px) minmax(0, 1fr); gap: 10px; }
+#auList { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; align-content: start; }
+#auList > button { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+#auList > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#auList small { color: var(--muted); }
+#auMain { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.auCard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.auCard h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.auCard h3 i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #04201d; display: grid; place-items: center; font-size: 12px; flex: none; }
+.auCard h3 i.wait { background: var(--line); color: var(--muted); }
+.auCard h3 .grow { flex: 1; }
+.auCard textarea, .auCard input:not([type=checkbox]):not([type=range]), .auCard select { width: 100%; }
+.auRun { color: var(--accent); }
+.auErr { color: #ff9aa5; }
+.auIdeas { display: flex; flex-wrap: wrap; gap: 6px; }
+.auIdeas button { border-radius: 14px; padding: 3px 10px; }
+.auScene { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.auScene header { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.auScene header b { margin-right: 4px; }
+.auScene header .grow { flex: 1; }
+.auScene .who { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.auScene .who button { padding: 1px 8px; border-radius: 12px; font-size: 12px; }
+.auScene .who button.on { background: var(--accent); border-color: var(--accent); color: #04201d; }
+.auGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.auShot { border: 1px solid var(--line); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.auShot .pic { background: #000; border-radius: 6px; overflow: hidden; display: grid; place-items: center; color: var(--muted); }
+.auShot .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.auShot .row { gap: 4px; }
+.auShot .row button { padding: 2px 6px; }
+.auShot .bad { color: #ff9aa5; }
+.auOpts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.auOpts label { margin: 0; }
+.auOpts select { width: auto; }
+.auLinks a { color: var(--accent); }
+dialog.wide { width: min(780px, 95vw); }
+dialog .auChar { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.auRefs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.auRefs .ref { position: relative; width: 56px; height: 56px; }
+.auRefs .ref img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.auRefs .ref button { position: absolute; top: -6px; right: -6px; padding: 0 5px; border-radius: 50%; line-height: 16px; }
+@media (max-width: 900px) { .auBody { grid-template-columns: 1fr; } #auList { max-height: 120px; flex-direction: row; overflow-x: auto; } }
+
+.auPick { display: flex; flex-direction: column; gap: 4px; }
+.auPickRow { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.auBatch { display: flex; flex-direction: column; gap: 4px; }
+.auBatch > button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; }
+.auBatch > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.auBatch small { margin-left: auto; }
+
+/* Soạn kiểu chữ phụ đề của dự án: xem trước đè lên khung giữa, bảng chỉnh đè lên bảng thuộc tính bên phải */
+#subEdit { position: fixed; z-index: 9; overflow-y: auto; padding: 12px; background: var(--panel); border-left: 1px solid var(--line); }
+#subEdit h3 { margin: 0 0 6px; font-size: 14px; }
+#subEdit .subEditEnd { position: sticky; bottom: -12px; padding: 8px 0; background: var(--panel); }
+
+/* Nhóm hàng loạt ở khung bên trái */
+.auGroup { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--accent); border-radius: 10px; }
+.auGroupHead { display: flex; align-items: center; gap: 6px; }
+.auBatchRow { display: flex; gap: 4px; align-items: stretch; }
+.auBatchRow > button:first-child { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; }
+.auBatchRow > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.auBatchRow .auStop { padding: 0 8px; }
+.auGroup .row { flex-wrap: wrap; }
+.auSteps { display: flex; gap: 4px; margin: 2px 0; }
+.auSteps span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; border: 1px solid var(--line); color: var(--muted); cursor: help; }
+.auSteps span.ok { background: #1f9d6b; border-color: #1f9d6b; color: #fff; }
+.auSteps span.now { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); animation: auPulse 1.2s ease-in-out infinite; }
+@keyframes auPulse { 50% { opacity: .45; } }
+.auSpin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,.15); border-top-color: var(--accent); animation: auSpin .9s linear infinite; }
+@keyframes auSpin { to { transform: rotate(360deg); } }
+.auChips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.auChip { padding: 2px 10px; border-radius: 14px; font-size: 12px; }
+.auChip.on { background: var(--accent); border-color: var(--accent); color: #04201d; }
+.auTag { margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); white-space: nowrap; }
+/* Phóng to hình khi bấm */
+#autoPage img, #productPage img, dialog img { cursor: zoom-in; }
+#lightbox { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; display: none; place-items: center; cursor: zoom-out; }
+#lightbox[open] { display: grid; }
+#lightbox::backdrop { background: rgba(0, 0, 0, .88); }
+#lightbox img { max-width: 96vw; max-height: 94vh; object-fit: contain; border-radius: 6px; box-shadow: 0 8px 40px rgba(0,0,0,.6); cursor: zoom-out; }
+
+.auVoices { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
+.auVoiceGroup { display: flex; flex-direction: column; gap: 4px; }
+.auVoice { display: flex; gap: 6px; }
+.auVoice .auVoiceName { flex: 1; text-align: left; }
+.auVoice.on .auVoiceName { border-color: var(--accent); color: var(--accent); }
+.auVoice .auVoicePlay { flex: none; width: 44px; }
+.auVoiceFilter { display: flex; flex-direction: column; gap: 4px; }
+.auVoiceFilter .ghost.on { border-color: var(--accent); color: var(--accent); }
+#lightbox video { max-width: 96vw; max-height: 94vh; border-radius: 6px; box-shadow: 0 8px 40px rgba(0,0,0,.6); cursor: default; background: #000; }
+#lightbox [hidden] { display: none; }
+.auShot .pic img[data-video] { cursor: pointer; }
+.auShot .pic .play { position: absolute; inset: auto 6px 6px auto; background: rgba(0,0,0,.65); color: #fff; border-radius: 12px; padding: 1px 7px; font-size: 12px; pointer-events: none; }
+
+/* Các bước làm video */
+.auSteps { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; background: var(--bg, #0e1116); padding: 6px 0; }
+.auSteps button { flex: 1; min-width: 110px; padding: 9px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-weight: 600; cursor: pointer; }
+.auSteps button.done { color: var(--accent); }
+.auSteps button.on { background: var(--accent); color: #04201d; border-color: var(--accent); }
+.auNav { margin-top: 6px; }
+
+.auSplit { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; }
+.auAuto { display: flex; flex-direction: column; gap: 8px; }
+.auAuto .row { flex-wrap: wrap; }
+.auBusy { display: inline-flex; align-items: center; gap: 8px; }
+.auBusy::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); border-top-color: var(--accent); animation: auSpin .9s linear infinite; flex: none; }
+.auSlide { display: flex; flex-direction: column; gap: 6px; }
+.auSlide .bar { position: relative; height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.auSlide .bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: auSlide 1.2s ease-in-out infinite; }
+@keyframes auSlide { from { left: -35%; } to { left: 100%; } }
+#updateDialog ul { max-height: 50vh; overflow: auto; }
+#updateDialog li.ver { list-style: none; margin: 10px 0 2px -18px; font-weight: 700; color: var(--accent); }
+.auSlide[hidden] { display: none; }
+.gptNotice { color: #ffb86b; font-size: 12px; white-space: nowrap; }
+.hl { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.auListHead { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 2px 2px 0; }
+.accounts { display: flex; gap: 6px; }
+.accounts .acc { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.accounts .acc::before, .accRow .dot { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex: none; }
+.accounts .acc.ok::before, .accRow .dot.ok { background: #34d399; }
+.accounts .acc.out::before, .accRow .dot.out { background: #f87171; }
+.accounts .acc.warn::before { background: #fbbf24; }
+.accRow { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.accRow .dot { display: inline-block; }
+.accRow .grow { flex: 1; min-width: 120px; }
+.auImgBtns { display: flex; gap: 8px; }
+.auImgBtns button { flex: 1; white-space: nowrap; }
+.auImgBtns button[hidden] { display: none; }
+.auImgOpts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.auImgOpts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.auImgOpts .auThreads input { width: 56px !important; }
+.auImgOpts button { margin-left: auto; white-space: nowrap; }
+.auShot .pic video.auClip { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
+.auShot .pic video.auClip { cursor: pointer; }
+.auNoCredit { position: absolute; left: 6px; right: 6px; bottom: 8px; background: rgba(190,40,40,.92); color: #fff; border-radius: 6px; padding: 4px 6px; font-size: 12px; text-align: center; }
+.auWarn { background: rgba(251,191,36,.12); border: 1px solid #fbbf24; color: #fbbf24; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.auFlowAcc { display: flex; flex-direction: column; gap: 6px; }
+.auAccRow { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.auAccRow .grow { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
