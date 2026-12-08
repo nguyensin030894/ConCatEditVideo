@@ -218,7 +218,7 @@ export function create(themeId, topic, groupId) {
   const name = String(topic || '').trim().slice(0, 80) || `Video ${theme.name}`;
   const project = createProject(name, theme.ratio);
   const job = {
-    projectId: project.id, groupId: /^[a-z0-9_-]{1,40}$/i.test(groupId || '') ? groupId : project.id, themeId, theme, ratio: theme.ratio, perScene: theme.perScene, styleId: theme.styleId || '', lead: theme.characters?.[0]?.name || '', kind: 'static', topic: String(topic || '').trim().slice(0, 200), title: '', script: '', seconds: theme.seconds,
+    projectId: project.id, groupId: /^[a-z0-9_-]{1,40}$/i.test(groupId || '') ? groupId : project.id, themeId, theme, ratio: theme.ratio, perScene: theme.perScene, styleId: theme.styleId || '', lead: theme.lead || theme.characters?.[0]?.name || '', kind: 'static', topic: String(topic || '').trim().slice(0, 200), title: '', script: '', seconds: theme.seconds,
     voiceId: theme.voiceId || getSettings().voiceId, voiceSpeed: theme.voiceSpeed, options: { motion: theme.motion, transition: theme.transition, subtitles: theme.subtitles, musicId: theme.musicId }, scenes: [], built: false, createdAt: Date.now(),
   };
   persist(job);
@@ -302,6 +302,10 @@ export function edit(id, patch) {
   if (['static', 'motion'].includes(patch.kind) && patch.kind !== kindOf(job)) {
     job.kind = patch.kind;
     job.built = false;
+  }
+  // Nhân vật vừa chọn thành mặc định cho các video tạo sau của chủ đề.
+  if (patch.lead && (themeOf(job).characters || []).some((c) => c.name === patch.lead) && themeOf(job).lead !== patch.lead) {
+    try { themes.setLead(job.themeId, patch.lead); } catch { /* chủ đề đã bị xóa */ }
   }
   // Đổi nhân vật chính: ảnh/clip đã làm là của người cũ nên bỏ đi để làm lại.
   if (typeof patch.lead === 'string' && patch.lead !== (job.lead || '') && (patch.lead === '' || (themeOf(job).characters || []).some((c) => c.name === patch.lead))) {
@@ -758,7 +762,7 @@ function thumbPrompt(theme, style, job, ratio, withRefs, concept, text, heroes, 
 }
 
 // ChatGPT vẽ trọn ảnh bìa gồm cả chữ tiêu đề rút gọn. Ảnh vẽ xong chính là ảnh bìa, đem đi xuất luôn.
-export function thumbArt(id, { show, provider }, notify) {
+export function thumbArt(id, { show, provider, fallback }, notify) {
   const job = need(id);
   if (!job.scenes.length) throw new HttpError(400, 'Cần có kịch bản trước khi tạo ảnh bìa');
   return start(id, 'thumb', async (signal, step) => {
@@ -775,36 +779,59 @@ export function thumbArt(id, { show, provider }, notify) {
     const text = String(now.post?.short || '').trim() || idea.text || shortTitle(now.post?.title || now.title || now.topic);
     // Màu chủ đạo của chữ: bảng màu của phong cách video, không có thì màu chữ phụ đề của dự án.
     const lettering = String(style?.palette || '').replace(/\s+/g, ' ').trim().slice(0, 140) || groupGet(groupOf(now)).sub?.look?.color || '';
-    step('Mở ChatGPT…');
-    const { workers, release } = await chatgpt.session({ show: !!show, signal, count: 1 });
-    try {
-      for (let hits = 0; ; hits++) {
-        await gate(signal, step, 'Ảnh bìa');
-        if (signal.aborted) throw new HttpError(499, 'Đã dừng');
-        try {
-          step('Vẽ ảnh bìa…');
-          const { bytes, ext } = await workers[0].image({ prompt: thumbPrompt(theme, style, load(id), ratio, refs.length > 0, idea.concept, text, heroes, lettering), refs, onStep: (s) => step(`Ảnh bìa: ${s}`) });
-          const mediaId = newId();
-          const file = `${mediaId}.${ext}`;
-          fs.writeFileSync(path.join(projectDir(id), 'media', file), bytes);
-          const media = await register(id, { id: mediaId, name: 'Ảnh bìa', type: 'image', file }, notify);
-          const next = load(id);
-          dropMedia(id, next.thumbArt);
-          Object.assign(next, { thumbArt: media.id, thumbText: text });
-          persist(next);
-          eased();
-          return {};
-        } catch (e) {
-          if (coolDown(e) && hits < MAX_HITS) { await g_fresh(workers[0]); continue; }
-          throw e;
+    const draw = async (worker) => {
+      step('Vẽ ảnh bìa…');
+      const { bytes, ext } = await worker.image({ prompt: thumbPrompt(theme, style, load(id), ratio, refs.length > 0, idea.concept, text, heroes, lettering), refs, onStep: (s) => step(`Ảnh bìa: ${s}`) });
+      const mediaId = newId();
+      const file = `${mediaId}.${ext}`;
+      fs.writeFileSync(path.join(projectDir(id), 'media', file), bytes);
+      const media = await register(id, { id: mediaId, name: 'Ảnh bìa', type: 'image', file }, notify);
+      const next = load(id);
+      dropMedia(id, next.thumbArt);
+      Object.assign(next, { thumbArt: media.id, thumbText: text });
+      persist(next);
+      return {};
+    };
+    const viaChatGpt = async () => {
+      step('Mở ChatGPT…');
+      const { workers, release } = await chatgpt.session({ show: !!show, signal, count: 1 });
+      try {
+        for (let hits = 0; ; hits++) {
+          await gate(signal, step, 'Ảnh bìa');
+          if (signal.aborted) throw new HttpError(499, 'Đã dừng');
+          try {
+            await draw(workers[0]);
+            eased();
+            return {};
+          } catch (e) {
+            if (e.rate && e.waitMs >= 30 * 60000) chatgpt.setBlock(Date.now() + e.waitMs);
+            // Có Muse dự phòng thì không đợi hết giờ chờ.
+            if (!fallback && coolDown(e) && hits < MAX_HITS) { await workers[0].fresh().catch(() => {}); continue; }
+            throw e;
+          }
         }
+      } finally {
+        release();
       }
+    };
+    // ChatGPT đang hết lượt hay đang phải đợi, hoặc vẽ lỗi: có Muse dự phòng thì Muse vẽ ảnh bìa.
+    const blocked = chatgpt.blockedUntil();
+    if (!fallback) {
+      if (blocked) throw new HttpError(429, `ChatGPT hết lượt vẽ ảnh, dùng lại được lúc ${clock(blocked)}. Bật Muse dự phòng để vẽ ngay.`);
+      return viaChatGpt();
+    }
+    if (!blocked && rate.until <= Date.now()) {
+      try { return await viaChatGpt(); } catch (e) { if (signal.aborted || e.status === 499) throw e; }
+    }
+    step('ChatGPT chưa vẽ được ảnh bìa, chuyển sang Muse…');
+    const { workers, release } = await muse.session({ show: !!show, signal, count: 1 });
+    try {
+      return await draw(workers[0]);
     } finally {
       release();
     }
   }, notify);
 }
-const g_fresh = (worker) => worker.fresh().catch(() => {});
 
 const thumbFileOf = (job) => {
   const m = job.thumbArt && listMedia(job.projectId).find((x) => x.id === job.thumbArt);

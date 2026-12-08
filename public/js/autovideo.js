@@ -279,6 +279,7 @@ function setupCard() {
     cast.length > 1 && h('div', { className: 'row' }, h('div', { className: 'grow' }, lead), leadRef && h('div', { className: 'auRefs' }, h('div', { className: 'ref' }, h('img', { src: `/api/themes/${theme.id}/ref/${leadRef}`, alt: '' })))),
     !isMotion && h('label', { textContent: leadChar ? `Giọng của ${leadChar.name}` : 'Giọng đọc' }),
     !isMotion && h('div', { className: 'row' }, h('div', { className: 'grow' }, voicePick), voicePlay),
+    buildOptions(),
     topicsBox(),
     subtitleBox());
 }
@@ -530,7 +531,7 @@ async function runVoices() {
 // Ảnh bìa do ChatGPT vẽ trọn, gồm cả chữ tiêu đề rút gọn; phần mềm không gắn thêm chữ nào.
 async function runThumb() {
   await save();
-  await step('thumb', `/api/auto/${job.projectId}/thumbnail-art`, { show: showWindow(), provider: provider() });
+  await step('thumb', `/api/auto/${job.projectId}/thumbnail-art`, { show: showWindow(), provider: provider(), fallback: museOn() });
   job = await api(`/api/auto/${job.projectId}`);
   await loadJobs();
 }
@@ -699,7 +700,8 @@ function flowCard() {
 let musicList = null;
 const musicAudio = new Audio();
 const loadMusic = () => api('/api/music').then((l) => { musicList = l; renderRest(); }).catch(() => { musicList = []; });
-function buildCard() {
+// Tùy chọn dựng (chuyển động, phụ đề, âm thanh, chuyển cảnh, nhạc nền): chọn luôn ở bước 1, bước 5 chỉ dựng và xuất.
+function buildOptions() {
   const o = job.options || {};
   if (!musicList) loadMusic();
   const music = h('select', { onchange() { musicAudio.pause(); saveJob({ options: { musicId: this.value } }); } },
@@ -713,7 +715,6 @@ function buildCard() {
     musicAudio.play().then(() => { listen.textContent = '■'; }).catch((e) => toast(e.message, true));
   };
   music.addEventListener('change', () => { listen.disabled = !music.value; listen.textContent = '▶'; });
-  const ready = total() && (job.kind === 'motion' ? count('clip') === total() : count('voice') === total() && count('image') === total());
   const motion = h('input', { type: 'checkbox', checked: o.motion !== false, onchange() { saveJob({ options: { motion: this.checked } }); } });
   const sfx = h('input', { type: 'checkbox', checked: o.sfx !== false, onchange() { saveJob({ options: { sfx: this.checked } }); } });
   const subs = h('input', { type: 'checkbox', checked: o.subtitles !== false, onchange() { saveJob({ options: { subtitles: this.checked } }); } });
@@ -722,6 +723,16 @@ function buildCard() {
   const paceSelect = h('select', { onchange() { saveJob({ options: { pace: Number(this.value) } }); } },
     ...[[1, 'Giữ nguyên'], [1.1, 'Nhanh nhẹ (1.1×)'], [1.15, 'Vừa (1.15×)'], [1.25, 'Nhanh (1.25×)']].map(([v, t]) => new Option(t, v)));
   paceSelect.value = String(o.pace || 1.15);
+  return h('div', {},
+    h('div', { className: 'auOpts' },
+      job.kind === 'motion' ? h('label', { title: 'Tăng tốc clip Flow để lời nói gọn hơn (giữ nguyên cao độ giọng)' }, 'Tốc độ nói ', paceSelect) : h('label', { className: 'check' }, motion, 'Ảnh chuyển động chậm'),
+      h('label', { className: 'check' }, subs, 'Phụ đề chạy theo giọng'),
+      h('label', { className: 'check', title: 'Chuông mở đầu và chiêng ở cảnh cuối' }, sfx, 'Hiệu ứng âm thanh'),
+      h('label', {}, 'Chuyển cảnh ', trans)),
+    h('label', {}, 'Nhạc nền'), h('div', { className: 'row' }, music, listen));
+}
+function buildCard() {
+  const ready = total() && (job.kind === 'motion' ? count('clip') === total() : count('voice') === total() && count('image') === total());
   const build = h('button', { className: job.built ? '' : 'primary', textContent: job.built ? '↻ Dựng lại timeline' : '🎬 Dựng vào timeline', disabled: running() || !ready });
   build.onclick = () => busy(build, 'Đang dựng…', async () => {
     if (job.built && !confirm('Dựng lại sẽ thay toàn bộ timeline hiện tại của video này (kể cả phần bạn đã chỉnh). Ctrl+Z hoàn tác được. Tiếp tục?')) return;
@@ -743,12 +754,6 @@ function buildCard() {
   exportText = exportKind() === 'run' ? h('span', { className: 'auRun auBusy', textContent: exportState.label || '' }) : null;
   return h('div', { className: 'auCard' },
     h('h3', {}, h('i', { className: job.built ? '' : 'wait', textContent: '5' }), 'Dựng và xuất'),
-    h('div', { className: 'auOpts' },
-      job.kind === 'motion' ? h('label', { title: 'Tăng tốc clip Flow để lời nói gọn hơn (giữ nguyên cao độ giọng)' }, 'Tốc độ nói ', paceSelect) : h('label', { className: 'check' }, motion, 'Ảnh chuyển động chậm'),
-      h('label', { className: 'check' }, subs, 'Phụ đề chạy theo giọng'),
-      h('label', { className: 'check', title: 'Chuông mở đầu, tiếng vút khi đổi cảnh, chiêng ở cảnh cuối' }, sfx, 'Hiệu ứng âm thanh'),
-      h('label', {}, 'Chuyển cảnh ', trans)),
-    h('label', {}, 'Nhạc nền'), h('div', { className: 'row' }, music, listen),
     ready ? null : h('small', { className: 'muted', textContent: job.kind === 'motion' ? 'Cần có video Flow cho mọi cảnh trước khi dựng.' : 'Cần có giọng và ảnh cho mọi cảnh trước khi dựng.' }),
     h('div', { className: 'row' }, build, edit, exportButton),
     h('div', { className: 'row' }, h('small', { className: 'muted', textContent: 'Đăng lên:' }), platformBox('facebook', 'Facebook Reels'), platformBox('tiktok', 'TikTok')),
@@ -829,7 +834,6 @@ async function assemble() {
       });
     }
     if (i > 0 && o.transition) shots[0].transition = { type: kindFor(), dur: motionKind ? 0.25 : 0.5 };
-    if (i > 0) fx.push({ at: t - 0.3, name: 'whoosh', volume: motionKind ? 0.3 : 0.8 }); // video động: lời nói liền nên tiếng vút để nhỏ
     clips.push(...shots);
     const at = snapFrame(t + lead);
     if (!flowSpeaks) clips.push({ id: uid(), track: 'voice', type: 'audio', mediaId: voice.id, start: at, dur: spoken, in: 0, speed: 1, volume: 1, muted: false, fadeIn: 0, fadeOut: 0, auto: group });
@@ -838,7 +842,7 @@ async function assemble() {
     if (o.subtitles !== false) clips.push(...subtitles(s.text, timing, at, spoken, look, group));
     t += dur;
   });
-  // Hiệu ứng âm thanh: chuông mở đầu, vút ở mỗi lần đổi cảnh/góc quay, chiêng khi sang cảnh cuối.
+  // Hiệu ứng âm thanh: chuông mở đầu, chiêng khi sang cảnh cuối. Chuyển cảnh để im, không chèn tiếng vút.
   if (o.sfx !== false && fx.length) {
     if (job.scenes.length > 1) fx.push({ at: Math.max(0, lastStart - 0.1), name: 'gong', volume: motionKind ? 0.25 : 0.45 });
     const media = new Map();
@@ -1038,7 +1042,7 @@ async function batchItem(it) {
   if (have('image') < j.scenes.length || (motion ? have('clip') < j.scenes.length : have('voice') < j.scenes.length)) throw new Error(motion ? 'Còn cảnh chưa có ảnh hoặc video Flow. Mở video này để xem lỗi.' : 'Còn cảnh chưa có ảnh hoặc giọng. Mở video này để xem lỗi.');
   if (!j.thumbReady) {
     say('Vẽ ảnh bìa…');
-    await serverStep(it, id, 'thumb', `/api/auto/${id}/thumbnail-art`, { show: showWindow(), provider: provider() }).catch((e) => { if (halted(it)) throw e; });
+    await serverStep(it, id, 'thumb', `/api/auto/${id}/thumbnail-art`, { show: showWindow(), provider: provider(), fallback: museOn() }).catch((e) => { if (halted(it)) throw e; });
     stopped();
   }
   say(page.hidden ? 'Đợi bạn quay lại trang Video AI để dựng…' : 'Dựng timeline…');
@@ -1105,7 +1109,7 @@ async function startBatch(button) {
       fresh = await api(`/api/auto/${spare.projectId}`, { method: 'PUT', json: { topic } });
       spare = null;
     } else fresh = await api('/api/auto', { method: 'POST', json: { themeId: theme.id, topic, groupId: currentGroup() } });
-    if (base && fresh.projectId !== base.projectId) await api(`/api/auto/${fresh.projectId}`, { method: 'PUT', json: { ratio: base.ratio, styleId: base.styleId, seconds: base.seconds, perScene: base.perScene, voiceId: base.voiceId, options: base.options } });
+    if (base && fresh.projectId !== base.projectId) await api(`/api/auto/${fresh.projectId}`, { method: 'PUT', json: { ratio: base.ratio, styleId: base.styleId, kind: base.kind, lead: base.lead, seconds: base.seconds, perScene: base.perScene, voiceId: base.voiceId, voiceSpeed: base.voiceSpeed, options: base.options } });
     todo.push({ topic, projectId: fresh.projectId, status: 'wait', label: '', error: '' });
   }
   picked.clear();

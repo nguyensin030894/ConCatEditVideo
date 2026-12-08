@@ -137,14 +137,15 @@ export async function openRegion() {
   p.close();
 }
 
-// Cùng dạng với chatgpt.session: { workers, release }. Muse chỉ dùng một luồng.
-// count tab Muse chạy cùng lúc: tab đầu là tab Muse có sẵn, các tab sau mở thêm và đóng khi xong.
+// Cùng dạng với chatgpt.session: { workers, release }.
+// Mỗi lần gọi mở count cửa sổ riêng và đóng khi xong. Không dùng lại tab Muse có sẵn: nhiều video chạy song song
+// mà chung một tab thì video này lấy nhầm ảnh của video kia.
 export async function session({ show = false, signal, count = 1 } = {}) {
   const aborted = () => { if (signal?.aborted) throw new HttpError(499, 'Đã dừng tạo ảnh'); };
   const build = async (p) => {
   const prepare = async () => {
     const s = await wait(p);
-    if (s.challenge) throw new HttpError(409, 'Muse đang yêu cầu xác minh. Làm trong cửa sổ trình duyệt rồi bấm tạo ảnh lại.');
+    if (s.challenge) throw new HttpError(409, 'Muse đang yêu cầu xác minh. Bấm "Mở Muse" để xác minh rồi tạo ảnh lại.');
     if (!s.box || s.guest) throw new HttpError(409, 'Chưa đăng nhập Muse. Bấm "Mở Muse" để đăng nhập một lần rồi thử lại.');
   };
   await prepare();
@@ -195,19 +196,20 @@ export async function session({ show = false, signal, count = 1 } = {}) {
     },
   };
   };
-  const { port, page: main } = await openMuse(HOME, show);
+  // openMuse chỉ để chắc trình duyệt đã chạy; tab nó trả về dành cho đăng nhập, không vẽ ở đó.
+  const { port, page: login } = await openMuse(HOME, show);
+  login.close();
   const opened = [];
-  const release = () => { main.close(); for (const { target, pg } of opened.splice(0)) { pg.close(); cdp.closeTarget(port, target.id); } };
+  const release = () => { for (const { target, pg } of opened.splice(0)) { pg.close(); cdp.closeTarget(port, target.id); } };
   const workers = [];
   try {
-    await main.goto(NEW);
-    workers.push(await build(main));
-    for (let i = 1; i < count; i++) {
+    for (let i = 0; i < count; i++) {
       const target = await cdp.newWindow(port, NEW);
       const pg = await cdp.Page.open(target);
+      opened.push({ target, pg });
       await pg.send('Page.enable');
       await pg.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-      opened.push({ target, pg });
+      await pg.window(show, i).catch(() => {});
       workers.push(await build(pg));
     }
   } catch (e) {

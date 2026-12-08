@@ -235,6 +235,8 @@ export async function session({ show = false, signal, count = 1 } = {}) {
       await pg.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
     }
     const workers = await Promise.all(mine.map((e, i) => worker(e.page, { show, signal, slot: pool.indexOf(e) })));
+    // Cửa sổ mượn lại còn giữ cuộc trò chuyện của video trước: mở cuộc mới để không lẫn ảnh và bối cảnh.
+    await Promise.all(workers.map((w) => w.fresh()));
     return { workers, release };
   } catch (e) {
     release();

@@ -364,6 +364,30 @@ function addDetachedAudio(video) {
   emit('wave', mediaOf(video));
   return true;
 }
+// Đổi tốc độ cả nhóm, luôn tính từ trạng thái lúc bắt đầu kéo. Clip phía sau trên cùng hàng
+// được dồn theo nên không đè nhau và không clip nào bị cắt mất nội dung.
+export function speedGroup(clips) {
+  const targets = new Set(clips.flatMap((c) => (c.type === 'video' ? [c, ...pairedAudio(c)] : [c])));
+  const from = new Map(state.project.clips.map((c) => [c, { start: c.start, dur: c.dur, source: c.dur * c.speed }]));
+  const pairs = state.project.clips.filter((c) => c.type === 'video').map((v) => [v, pairedAudio(v)]);
+  const tracks = [...new Set([...targets].map((c) => c.track))]
+    .map((track) => state.project.clips.filter((c) => c.track === track).sort((a, b) => a.start - b.start));
+  return (speed) => {
+    for (const list of tracks) {
+      let shift = 0;
+      for (const c of list) {
+        const old = from.get(c);
+        c.start = snapFrame(old.start + shift);
+        if (!targets.has(c)) continue;
+        c.speed = speed;
+        c.dur = Math.max(0.1, snapFrame(old.source / speed));
+        shift += c.dur - old.dur;
+      }
+    }
+    // Tiếng đã tách luôn đi theo hình của nó.
+    for (const [video, sounds] of pairs) for (const a of sounds) a.start = video.start;
+  };
+}
 export function detachAudio(clip = selectedClip()) {
   if (!canDetach(clip)) return toast('Clip này không có tiếng để tách', true);
   if (!addDetachedAudio(clip)) return;

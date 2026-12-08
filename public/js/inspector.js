@@ -1,5 +1,5 @@
 // Bảng chỉnh thuộc tính của clip đang chọn.
-import { $, state, on, selectedClip, selectedClips, select, removeClip, mediaOf, commit, changed, clamp, end, snapFrame, toast, previousClip, applyTransitionToAll, TRANSITIONS, canDetach, detachAudio, textGroup, selectMany } from './core.js';
+import { $, state, on, selectedClip, selectedClips, select, removeClip, mediaOf, commit, changed, clamp, end, snapFrame, toast, previousClip, applyTransitionToAll, TRANSITIONS, canDetach, detachAudio, textGroup, selectMany, speedGroup } from './core.js';
 import { previewRange } from './preview.js';
 import { el, field, slider, choice, group, percent, seconds } from './controls.js';
 import { GRADE_DEFAULT, isGraded } from './grade.js';
@@ -128,6 +128,16 @@ function groupText(texts) {
     slider(value, 'py', 'Vị trí dọc', 0, 1, 0.01, percent, apply))];
 }
 
+function groupSpeed(clips) {
+  if (!clips.length) return [];
+  const value = { speed: clips[0].speed };
+  let apply = null;
+  const box = slider(value, 'speed', `Tốc độ (${clips.length} đoạn)`, 0.25, 4, 0.05, (v) => `${v.toFixed(2)}x`, () => (apply ||= speedGroup(clips))(value.speed));
+  box.querySelector('input').onchange = () => { apply = null; commit(); render(); };
+  const mixed = clips.some((c) => c.speed !== value.speed);
+  return [box, el('p', { className: 'muted', textContent: `${mixed ? 'Các đoạn đang khác tốc độ, kéo thanh để đặt chung. ' : ''}Clip phía sau cùng hàng tự dồn theo; chữ và phụ đề giữ nguyên vị trí.` })];
+}
+
 function groupPanel(clips) {
   const texts = clips.filter((c) => c.type === 'text');
   const visuals = clips.filter(isVisual);
@@ -139,6 +149,7 @@ function groupPanel(clips) {
     el('p', { className: 'muted', textContent: `Tổng độ dài ${seconds(total)}` }),
     ...groupText(texts),
     ...(texts.length ? groupStyleFields(texts, render) : []),
+    ...groupSpeed(clips.filter((c) => c.type === 'video' || c.type === 'audio')),
     ...(visuals.length ? colorFields(visuals) : []),
     el('div', { className: 'field' }, Object.assign(button(`📝 Tạo phụ đề cho ${sounding.length} đoạn`, () => makeCaptions(sounding), 'primary wide'), { disabled: !sounding.length })),
     el('div', { className: 'field' }, button('🗑 Xóa các clip đã chọn', () => removeClip($('#ripple').checked))),

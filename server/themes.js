@@ -44,6 +44,7 @@ const SEED = {
     { name: 'Đức Phật', look: 'A serene Buddha figure: shaven head with a small ushnisha, long earlobes, gentle half-closed eyes, soft smile, simple saffron-orange robe draped over the left shoulder, calm upright posture, warm golden skin tone.', refs: [] },
     { name: 'Người tìm đạo', look: 'A young Vietnamese layperson in their late twenties: short black hair, kind tired eyes, plain cream linen shirt and dark trousers, slim build, humble gentle expression.', refs: [] },
   ],
+  lead: 'Người tìm đạo',
   avoid: 'text, letters, logos, watermarks, modern objects, distorted faces or hands',
   motion: true,
   transition: 'fade',
@@ -92,6 +93,8 @@ export function clean(id, input) {
     style: text(input.style, 1500),
     styleRefs: refs(id, input.styleRefs),
     characters,
+    // Nhân vật chính mặc định cho video mới: người dùng chọn gần nhất ở bước 1.
+    lead: characters.some((c) => c.name === input.lead) ? input.lead : '',
     avoid: text(input.avoid, 500),
     // Các chủ đề ý tưởng người dùng tự thêm; AI chỉ gợi ý ý tưởng trong các chủ đề này.
     areas: (Array.isArray(input.areas) ? input.areas : []).slice(0, 30)
@@ -136,12 +139,17 @@ export function save(input) {
   }
   // Giao diện không sửa mảng ý tưởng, nên nếu không gửi lên thì giữ nguyên bản đã lưu.
   if (input.areas === undefined) input = { ...input, areas: readJson(fileOf(id), null)?.areas };
-  const theme = clean(id, input);
+  // Nhân vật chính mặc định chỉ đổi qua setLead, để màn hình đang giữ bản chủ đề cũ không ghi đè lựa chọn mới.
+  const theme = clean(id, { ...input, lead: readJson(fileOf(id), null)?.lead });
   writeJson(fileOf(id), theme);
   // Ảnh mẫu không còn được dùng thì xóa cho nhẹ.
   const used = new Set([...theme.styleRefs, ...theme.characters.flatMap((c) => c.refs)]);
   if (fs.existsSync(refsDir(id))) for (const f of fs.readdirSync(refsDir(id))) if (!used.has(f)) fs.rmSync(path.join(refsDir(id), f), { force: true });
   return theme;
+}
+
+export function setLead(id, name) {
+  writeJson(fileOf(id), { ...get(id), lead: name });
 }
 
 export function remove(id) {

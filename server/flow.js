@@ -142,6 +142,22 @@ export async function session({ show = false, signal, project = '', own = false,
   const byText = (text, sel = 'button') => `() => [...document.querySelectorAll(${JSON.stringify(sel)})].find((b) => b.getClientRects().length && b.innerText.includes(${JSON.stringify(text)}))`;
   const byAria = (label) => `() => [...document.querySelectorAll('button')].find((b) => b.getClientRects().length && b.getAttribute('aria-label') === ${JSON.stringify(label)})`;
 
+  // Flow có thể mở sẵn chế độ "Tác nhân Flow" (ở giữa hoặc thành bảng bên phải), khi đó không có nút cài đặt video: đóng bảng, tắt tác nhân.
+  const SETTINGS = byAria('Điều kiện kích hoạt cài đặt');
+  const AGENT_BLOCKERS = [
+    byAria('Đã hiểu, đóng thông báo giới thiệu'),
+    `() => [...document.querySelectorAll('button')].find((b) => b.getClientRects().length && b.innerText.includes('right_panel_close'))`,
+    `() => [...document.querySelectorAll('button[aria-label="Tác nhân Flow"]')].find((b) => b.getClientRects().length && !b.innerText.includes('spark_off'))`,
+  ];
+  const plainComposer = async () => {
+    for (let i = 0; i < 12; i++) {
+      if (await rectOf(SETTINGS)) return true;
+      for (const blocker of AGENT_BLOCKERS) if (await click(blocker, 1)) break;
+      await w(1000);
+    }
+    return false;
+  };
+
   const enter = async () => {
     const until = Date.now() + 40000;
     let s = {};
@@ -167,17 +183,13 @@ export async function session({ show = false, signal, project = '', own = false,
       await w(800);
     }
     const url = await p.eval('location.href');
-    // Tắt chế độ "Tác nhân Flow" để dùng ô nhập câu lệnh thường.
-    if (await p.eval(`(() => { const b = document.querySelector('button[aria-label="Tác nhân Flow"]'); return !!b && !b.innerText.includes('spark_off'); })()`)) {
-      await click(byAria('Tác nhân Flow'), 4);
-      await w(800);
-    }
+    await plainComposer();
     return url;
   };
 
   const radio = (text) => `() => [...document.querySelectorAll('button[role=radio]')].find((b) => b.getClientRects().length && b.innerText.includes(${JSON.stringify(text)}))`;
   async function configure({ ratio, quality, seconds }) {
-    if (!await click(byAria('Điều kiện kích hoạt cài đặt'), 6)) throw new HttpError(502, 'Không mở được cài đặt tạo video của Flow');
+    if (!await plainComposer() || !await click(SETTINGS, 6)) throw new HttpError(502, 'Không mở được cài đặt tạo video của Flow');
     await w(800);
     await click(radio('Video'), 4); await w(500);
     await click(radio('Khung hình'), 4); await w(300);

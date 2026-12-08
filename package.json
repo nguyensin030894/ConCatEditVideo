@@ -1,8 +1,15 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.42.5",
+  "version": "1.42.12",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "v1.42.12: Sửa lỗi \"Không mở được cài đặt tạo video của Flow\" khi Flow đang mở khung Tác nhân ở bên phải: phần mềm tự đóng khung và tắt Tác nhân",
+    "v1.42.11: Làm hàng loạt thì mọi video theo đúng nhân vật chính, kiểu video và tốc độ đọc đã chọn ở bước 1; nhân vật vừa chọn thành mặc định cho video mới",
+    "v1.42.10: Chuyển động ảnh, phụ đề, hiệu ứng âm thanh, chuyển cảnh và nhạc nền chọn ngay ở bước 1 Thiết lập video",
+    "v1.42.9: Sửa lỗi làm nhiều video cùng lúc bị lẫn ảnh của nhau: mỗi video vẽ trong cửa sổ Muse riêng và bắt đầu bằng cuộc trò chuyện mới",
+    "v1.42.8: Bỏ tiếng vút (vuốt qua) lúc chuyển cảnh; vẫn giữ chuông mở đầu và chiêng ở cảnh cuối",
+    "v1.42.7: Ảnh bìa cũng dùng Muse dự phòng: ChatGPT hết lượt hoặc vẽ lỗi thì Muse vẽ ảnh bìa, không còn đứng đợi",
+    "v1.42.6: Chọn nhiều clip giờ có thanh Tốc độ chung; clip phía sau cùng hàng tự dồn theo",
     "v1.42.5: Máy chưa có Node.js hoặc FFmpeg thì mở phần mềm sẽ hỏi và cài luôn (bấm Y), không phải tự gõ lệnh",
     "v1.42.4: Tạo ảnh bằng Muse dùng lại cửa sổ thường, không qua VPN và không còn bị chặn vì IP Việt Nam; cửa sổ VPN chỉ dành cho video, mở bằng nút riêng trong Cài đặt",
     "v1.42.3: Sửa lỗi không bấm được các thẻ lọc ý tưởng; tick ý nào thì lấy ý đó làm chủ đề video luôn",
