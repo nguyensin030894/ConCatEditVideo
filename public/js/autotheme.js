@@ -142,6 +142,8 @@ const STYLE_FIELDS = [
   ['mood', 'Không khí (Mood)', 2],
   ['camera', 'Máy quay, bố cục (Camera)', 2],
   ['avoid', 'Không được xuất hiện (Avoid)', 2],
+  ['pace', 'Nhịp dựng (học từ video mẫu)', 2],
+  ['captions', 'Kiểu chữ và phụ đề (học từ video mẫu)', 2],
 ];
 export function editStyle(source) {
   const t = structuredClone(source);

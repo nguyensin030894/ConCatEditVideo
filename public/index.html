@@ -46,6 +46,7 @@
     <button id="update" title="Phiên bản">v…</button>
     <button id="openAuto" title="AI làm cả video theo chủ đề kênh: kịch bản, giọng, ảnh, dựng">🎬 Video AI theo chủ đề</button>
     <button id="openAgent" title="Nhập hoặc chọn chủ đề, AI viết kịch bản, tự thiết kế phong cách riêng và dựng video">🤖 Video Agent</button>
+    <button id="openLearn" title="Tải video mẫu lên, AI học phong cách rồi lưu vào thư viện để các video sau làm theo">🎞 Học video mẫu</button>
     <button id="openTikTok" title="Tự mở trình duyệt và đăng video lên một hoặc nhiều kênh TikTok, Facebook Reels">📤 Đăng bài</button>
     <button id="openProducts" title="Sản phẩm TikTok Shop và video review">🔥 Sản phẩm</button>
     <button id="openSettings">⚙ Cài đặt</button>
@@ -196,18 +197,18 @@
             </div>
             <p id="draftState" class="muted"></p>
           </div>
+          <div id="draftApply" hidden>
+            <label class="check"><input type="checkbox" id="replaceVoice"> Xóa giọng đọc và phụ đề tự động cũ trước khi thêm</label>
+            <label>Bắt đầu từ</label>
+            <select id="voiceStart"><option value="end">Cuối giọng hiện có</option><option value="playhead">Vị trí con trỏ</option><option value="0">Đầu video</option></select>
+            <button id="draftAdd" class="primary wide">＋ Thêm giọng &amp; phụ đề vào timeline</button>
+          </div>
         </div>
         <label class="check"><input type="checkbox" id="addSubs" checked> Tự thêm phụ đề theo giọng đọc</label>
         <details id="subBox" open>
           <summary>Kiểu phụ đề và xem trước</summary>
           <div id="subStyle"></div>
         </details>
-        <div id="draftApply" hidden>
-          <label class="check"><input type="checkbox" id="replaceVoice" checked> Thay giọng đọc và phụ đề tự động cũ</label>
-          <label>Bắt đầu từ</label>
-          <select id="voiceStart"><option value="0">Đầu video</option><option value="playhead">Vị trí con trỏ</option></select>
-          <button id="draftAdd" class="primary wide">＋ Thêm giọng &amp; phụ đề vào timeline</button>
-        </div>
         <hr>
         <label>Thêm giọng từ file ghi âm / video khác</label>
         <input id="cloneName" placeholder="Tên giọng">
@@ -272,6 +273,7 @@
         <span id="time">00:00.0 / 00:00.0</span>
         <span class="channels">
           <span id="channelIcons"></span>
+          <button id="openRecord" title="Thu âm giọng của bạn tại con trỏ timeline (có thể phát video để lồng tiếng), đổi giọng hoặc đọc lại bằng giọng AI">🎙 Thu âm</button>
           <button id="aiMake" class="primary" title="AI tự thêm phụ đề chạy theo lời, chữ nhấn từ khóa, hiệu ứng rồi render">✨ Tạo video AI</button>
           <button id="safeFit" title="Đưa chữ vào vùng không bị giao diện kênh che (đang chọn chữ thì chỉ chỉnh chữ đó)">⇲</button>
         </span>
@@ -300,6 +302,7 @@
 
   <dialog id="dialog"></dialog>
   <dialog id="ttDialog"></dialog>
+  <dialog id="recPanel"></dialog>
   <dialog id="updateDialog">
     <h2 id="updateTitle">Đang cập nhật</h2>
     <ul id="updateNotes"></ul>

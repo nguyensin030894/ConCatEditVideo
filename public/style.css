@@ -92,7 +92,7 @@ progress { width: 100%; accent-color: var(--accent); margin-top: 8px; }
 #aiPane[data-state="working"] [data-ai="retry"] { display: none; }
 #aiPane[data-state="failed"] .aiWait i, #aiPane[data-state="failed"] .aiWait progress { display: none; }
 #aiPane[data-state="failed"] .aiWait p { color: #ff9aa5; }
-#aiMake { height: 28px; padding: 0 10px; white-space: nowrap; }
+#aiMake, #openRecord { height: 28px; padding: 0 10px; white-space: nowrap; }
 .channels { display: flex; align-items: center; gap: 4px; margin-left: 10px; }
 #channelIcons { display: flex; gap: 2px; }
 .logoButton { display: grid; place-items: center; width: 28px; height: 28px; padding: 3px; background: transparent; border-color: transparent; opacity: .55; }
@@ -454,3 +454,46 @@ details.auCard > summary { cursor: pointer; font-weight: 600; }
 .ttBox { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .ttPicker .ttProgress { margin-top: 6px; }
 .ttPicker .row { flex-wrap: wrap; }
+
+/* Thu âm (bảng nổi, không che video để lồng tiếng khớp hình) */
+#recPanel { position: fixed; inset: 56px 282px auto auto; margin: 0; width: 340px; max-height: calc(100vh - 70px); overflow: auto; z-index: 40; box-shadow: 0 10px 30px #0008; }
+#recPanel .recHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 15px; }
+#recPanel .grow { flex: 1; }
+#recPanel label { display: block; margin-top: 8px; color: var(--muted); }
+#recPanel label.check { display: flex; gap: 6px; align-items: center; }
+#recPanel .recWave { width: 100%; height: 46px; background: #0b0c10; border-radius: 6px; display: block; margin-top: 8px; }
+#recPanel .recTimer { text-align: center; font-size: 24px; font-variant-numeric: tabular-nums; margin: 6px 0; }
+#recPanel .recBtn { width: 100%; padding: 12px; font-size: 16px; font-weight: 600; background: #e5484d; border-color: #e5484d; color: #fff; }
+#recPanel .recBtn.on { animation: recPulse 1s infinite; }
+@keyframes recPulse { 50% { opacity: .6; } }
+#recPanel .recStatus { min-height: 18px; margin: 6px 0; }
+#recPanel .recStatus.err { color: #ff9aa5; }
+#recPanel audio { width: 100%; margin: 4px 0 8px; }
+#recPanel .recTabs { display: flex; gap: 6px; margin-bottom: 8px; }
+#recPanel .recTabs button { flex: 1; }
+#recPanel .recTabs button.sel { background: var(--accent); border-color: var(--accent); color: #04201d; font-weight: 600; }
+#recPanel .recChips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+#recPanel .recChip { padding: 4px 10px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); cursor: pointer; }
+#recPanel .recChip.sel { background: var(--accent); color: #04201d; border-color: var(--accent); font-weight: 600; }
+#recPanel button.wide { width: 100%; margin-top: 10px; }
+#recPanel .recTimer { display: flex; justify-content: center; align-items: center; gap: 10px; }
+#recPanel .recLive { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #ff4d5e; letter-spacing: .05em; }
+#recPanel .recLive[hidden] { display: none; }
+#recPanel .recLive::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #ff4d5e; animation: recPulse 1s infinite; }
+#recPanel .recWave { height: 56px; }
+#recPanel .recRow { display: flex; gap: 8px; }
+#recPanel .recRow[hidden], #recPanel .recBtn[hidden] { display: none; }
+#recPanel .recRow .recBtn { flex: 1.4; }
+#recPanel .recRedo { flex: 1; padding: 12px; font-size: 16px; font-weight: 600; }
+#recPanel .recActs { margin-top: 10px; }
+#recPanel .recActs button { flex: 1; padding: 9px; }
+#recPanel .recProg { margin-top: 10px; }
+#recPanel .recProg[hidden], #recPanel .recListen[hidden] { display: none; }
+#recPanel .recBar { height: 8px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; margin-bottom: 4px; }
+#recPanel .recBar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .2s linear;
+  background-image: linear-gradient(90deg, transparent 0, #ffffff40 50%, transparent 100%); background-size: 60px 100%; animation: recShine 1s linear infinite; }
+#recPanel .recProg.done .recBar i { animation: none; background-image: none; }
+@keyframes recShine { from { background-position: -60px 0; } to { background-position: 200px 0; } }
+#recPanel .recListen { margin-top: 8px; padding: 8px; border: 1px solid var(--accent); border-radius: 8px; background: #22d3c510; }
+#recPanel .recListenHead { font-weight: 600; margin-bottom: 2px; }
+#recPanel .recListen audio { margin: 4px 0 0; }

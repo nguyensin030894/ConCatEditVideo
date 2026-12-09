@@ -6,7 +6,7 @@ import { DATA, HttpError, newId, readJson, writeJson } from './store.js';
 
 const DIR = path.join(DATA, 'styles');
 const REF = /^[\w-]{1,60}\.(png|jpe?g|webp)$/i;
-const FIELDS = ['art', 'lighting', 'palette', 'environment', 'mood', 'camera', 'avoid'];
+const FIELDS = ['art', 'lighting', 'palette', 'environment', 'mood', 'camera', 'avoid', 'pace', 'captions'];
 
 export const SEED_ID = 'dien-anh-tam-linh';
 const SEED = {
@@ -39,7 +39,7 @@ const text = (v, max) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max)
 const refs = (id, list) => (Array.isArray(list) ? list : []).filter((f) => typeof f === 'string' && REF.test(f) && fs.existsSync(path.join(refsDir(id), f))).slice(0, 3);
 
 export function clean(id, input) {
-  return { id, name: text(input.name, 60) || 'Phong cách mới', ...Object.fromEntries(FIELDS.map((k) => [k, text(input[k], 800)])), refs: refs(id, input.refs) };
+  return { id, name: text(input.name, 60) || 'Phong cách mới', ...Object.fromEntries(FIELDS.map((k) => [k, text(input[k], 800)])), shot: Math.min(30, Math.max(0, Number(input.shot) || 0)), refs: refs(id, input.refs) };
 }
 
 function ensureSeed() {

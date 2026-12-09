@@ -30,8 +30,11 @@ import * as tiktok from './tiktok.js';
 import * as chatgpt from './chatgpt.js';
 import { openFolder } from './openfolder.js';
 import { searchYouTube } from './reference.js';
+import * as footage from './footage.js';
+import * as stylelearn from './stylelearn.js';
 import { ensureDesktopShortcut } from './shortcut.js';
 import { importUpload, ensureWave, isProcessing, resumePending } from './media.js';
+import * as record from './record.js';
 import { exportVideo } from './export.js';
 import { FONTS, listFonts, saveFont, saveTextFrame } from './assets.js';
 import { systemFonts, systemFontFile } from './fontindex.js';
@@ -141,6 +144,7 @@ route('GET', '/api/projects/:id', (req, res, [id]) => store.getProject(id));
 route('PUT', '/api/projects/:id', async (req, res, [id]) => store.saveProject(id, await jsonBody(req, 2e7)));
 route('DELETE', '/api/projects/:id', (req, res, [id]) => fs.rmSync(store.projectDir(id), { recursive: true, force: true }));
 route('POST', '/api/projects/:id/media', (req, res, [id], q) => importUpload(id, req, q.get('name') || 'file', notify));
+route('POST', '/api/projects/:id/record', (req, res, [id], q) => record.save(id, req, q, notify));
 route('POST', '/api/projects/:id/media/:mid/wave', (req, res, [id, mid]) => ensureWave(id, mid));
 route('DELETE', '/api/projects/:id/media/:mid', (req, res, [id, mid]) => store.removeMedia(id, mid));
 route('POST', '/api/projects/:id/speak', async (req, res, [id]) => { const b = await jsonBody(req); return narration.speakToMedia(id, b.text, b.voiceId, b.speed, notify); });
@@ -162,7 +166,10 @@ route('POST', '/api/projects/:id/export', async (req, res, [id]) => {
       tell({ state: 'done', ...r });
       // Đã chọn kênh đăng thì tự mở trình duyệt đăng video vừa xuất lên các kênh đó (TikTok, Facebook Reels).
       if (Array.isArray(options.publish) && options.publish.length) {
-        try { tiktok.post(r.name, typeof options.caption === 'string' && options.caption.trim() ? options.caption : (() => { try { return publish.captionOf(auto.load(id) || {}); } catch { return ''; } })(), options.publish, notify); }
+        try {
+          const parts = typeof options.caption === 'string' && options.caption.trim() ? { body: options.caption, title: String(options.title || '') } : (() => { try { return publish.captionParts(auto.load(id) || {}); } catch { return { body: '', title: '' }; } })();
+          tiktok.post(r.name, parts.body, options.publish, notify, parts.title);
+        }
         catch (e) { notify({ type: 'publish', projectId: id, platform: '', state: 'manual', message: e.message }); }
       }
     })
@@ -188,6 +195,7 @@ route('POST', '/api/cli/:name/:action', (req, res, [name, action]) => ai.openCli
 route('GET', '/api/skills', () => ai.listSkills());
 route('POST', '/api/skills', async (req) => ai.saveSkill(await jsonBody(req)));
 route('DELETE', '/api/skills/:id', (req, res, [id]) => ai.deleteSkill(id));
+route('POST', '/api/projects/:id/footage/plan', async (req, res, [id]) => footage.plan(id, await jsonBody(req), notify));
 route('POST', '/api/aiedit', async (req) => ai.planEdit(await jsonBody(req)));
 route('POST', '/api/post', async (req) => ai.writePost(await jsonBody(req)));
 route('POST', '/api/script', async (req) => ai.writeScript(await jsonBody(req), (step) => notify({ type: 'script', step })));
@@ -235,6 +243,9 @@ route('POST', '/api/themes', async (req) => themes.save(await jsonBody(req)));
 route('DELETE', '/api/themes/:id', (req, res, [id]) => themes.remove(id));
 route('POST', '/api/themes/:id/ref', async (req, res, [id], q) => themes.addRef(id, q.get('name') || 'anh.png', await body(req, 9e6)));
 route('GET', '/api/themes/:id/ref/:file', (req, res, [id, file]) => serveFile(req, res, themes.refFile(id, file)));
+route('GET', '/api/stylelearn/tools', () => stylelearn.tools());
+route('POST', '/api/stylelearn/install/:name', (req, res, [name]) => stylelearn.installTool(name));
+route('POST', '/api/stylelearn/analyze', (req, res, p, q) => stylelearn.learn(req, q.get('name') || 'mau.mp4', { provider: q.get('provider') || undefined }, notify));
 route('GET', '/api/styles', () => styles.list());
 route('POST', '/api/styles', async (req) => styles.save(await jsonBody(req)));
 route('DELETE', '/api/styles/:id', (req, res, [id]) => styles.remove(id));
@@ -290,9 +301,10 @@ route('GET', '/api/tiktok/videos', () => tiktok.videos());
 route('POST', '/api/tiktok/channels', async (req) => (async () => { const b = await jsonBody(req); return tiktok.add(b.name, b.platform); })());
 route('PUT', '/api/tiktok/channels/:id', async (req, res, [id]) => tiktok.rename(id, (await jsonBody(req)).name));
 route('DELETE', '/api/tiktok/channels/:id', (req, res, [id]) => tiktok.remove(id));
+route('PUT', '/api/tiktok/channels/:id/draft', async (req, res, [id]) => tiktok.setDraft(id, (await jsonBody(req)).draft));
 route('POST', '/api/tiktok/channels/:id/login', (req, res, [id]) => tiktok.openLogin(id));
 route('POST', '/api/tiktok/channels/:id/check', (req, res, [id]) => tiktok.check(id));
-route('POST', '/api/tiktok/post', async (req) => { const b = await jsonBody(req); return tiktok.post(b.name, b.caption, b.channels, notify); });
+route('POST', '/api/tiktok/post', async (req) => { const b = await jsonBody(req); return tiktok.post(b.name, b.caption, b.channels, notify, b.title); });
 route('DELETE', '/api/tiktok/post', () => { tiktok.cancel(); return {}; });
 route('GET', '/api/agent/exports/:name', (req, res, [name]) => serveFile(req, res, agent.exportFile(name)));
 

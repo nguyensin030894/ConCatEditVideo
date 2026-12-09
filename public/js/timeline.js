@@ -1,4 +1,4 @@
-import { $, trackList, trackInfo, hasSpeaker, trackMuted, toggleTrackMute, isOverlay, addOverlay, removeOverlay, isSub, addSubRow, removeSubRow, selectMany, selectedIds, state, on, emit, end, mediaOf, mediaUrl, duration, clipById, select, seek, commit, changed, freeStart, addMediaClip, snapFrame, clamp, touchesPrevious, transitionOf, TRANSITIONS, cutPoints, moveOverlayToMain, toast } from './core.js';
+import { $, trackList, trackInfo, hasSpeaker, trackMuted, toggleTrackMute, isOverlay, addOverlay, removeOverlay, isSub, addSubRow, removeSubRow, isVoiceRow, addVoiceRow, removeVoiceRow, selectMany, selectedIds, state, on, emit, end, mediaOf, mediaUrl, duration, clipById, select, seek, commit, changed, freeStart, addMediaClip, snapFrame, clamp, touchesPrevious, transitionOf, TRANSITIONS, cutPoints, moveOverlayToMain, toast } from './core.js';
 
 const scroll = $('#tracksScroll');
 const tracks = $('#tracks');
@@ -42,7 +42,7 @@ function label(track) {
     speaker.onclick = () => toggleTrackMute(track.id);
     row.append(speaker);
   }
-  const kind = [[isOverlay, 'lớp phủ', addOverlay, removeOverlay], [isSub, 'hàng phụ đề', addSubRow, removeSubRow]].find(([is]) => is(track.id));
+  const kind = [[isOverlay, 'lớp phủ', addOverlay, removeOverlay], [isSub, 'hàng phụ đề', addSubRow, removeSubRow], [isVoiceRow, 'hàng giọng đọc', addVoiceRow, removeVoiceRow]].find(([is]) => is(track.id));
   if (!kind) return row;
   const [is, noun, more, drop] = kind;
   const add = Object.assign(document.createElement('button'), { textContent: '+', title: `Thêm một ${noun} nữa` });

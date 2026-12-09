@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thu âm → Sửa chữ → Giọng Adam</title>
+<style>
+  :root{--bg:#14161a;--card:#1e2128;--line:#2c313b;--fg:#eef0f4;--mute:#8b93a3;--acc:#ff4d5e;--ok:#34c38f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,sans-serif;display:flex;justify-content:center;padding:16px}
+  main{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px}
+  h1{font-size:18px;margin:4px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{font-size:13px;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em}
+  button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:#2c313b;color:var(--fg);cursor:pointer}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.rec{background:var(--acc);font-weight:600;width:100%;padding:18px;font-size:18px}
+  button.rec.on{animation:pulse 1s infinite}
+  button.go{background:var(--ok);color:#06231a;font-weight:600;width:100%}
+  @keyframes pulse{50%{opacity:.65}}
+  .timer{text-align:center;font-size:28px;font-variant-numeric:tabular-nums;margin:8px 0}
+  canvas{width:100%;height:50px;background:#101216;border-radius:8px;display:block}
+  select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#101216;color:var(--fg);font:inherit}
+  textarea{resize:vertical}
+  audio{width:100%;margin-top:8px}
+  .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+  .status{font-size:14px;min-height:20px;color:var(--ok);margin-top:8px}
+  .err{color:var(--acc)}
+  .hidden{display:none}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎙 Thu âm → sửa chữ → giọng Adam</h1>
+
+  <div class="card">
+    <h2>1. Thu âm (phím cách = bắt đầu/dừng)</h2>
+    <canvas id="wave"></canvas>
+    <div class="timer" id="timer">00:00.0</div>
+    <button class="rec" id="recBtn">● Bắt đầu thu</button>
+    <p class="hint">Bấm Play video ở CapCut rồi bấm thu ở đây. Nên đeo tai nghe. Chữ hiện trực tiếp khi bạn nói (dùng Chrome hoặc Edge).</p>
+    <audio id="orig" controls class="hidden"></audio>
+  </div>
+
+  <div class="card">
+    <h2>2. Nội dung (nghe sai thì sửa ở đây)</h2>
+    <textarea id="txt" rows="7" placeholder="Chữ bạn nói sẽ hiện ở đây. Cũng có thể tự gõ hoặc dán chữ vào."></textarea>
+  </div>
+
+  <div class="card">
+    <h2>3. Chọn giọng</h2>
+    <select id="voice"><option>Đang tải danh sách giọng…</option></select>
+    <p class="hint">Danh sách lấy từ chính app Tool Edit Video của bạn (VieNeu, giọng của tôi, VoiceStudio).</p>
+    <div style="margin-top:12px"><button class="go" id="goBtn" disabled>Tạo giọng từ chữ</button></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Kết quả</h2>
+    <audio id="out" controls class="hidden"></audio>
+    <div class="row" style="margin-top:10px"><button id="dlBtn" disabled>⬇ Tải file mp3</button></div>
+    <p class="hint">Sau đó vào CapCut → Âm thanh → Nhập, chọn file vừa tải. Sửa chữ rồi bấm tạo lại nếu muốn làm lại.</p>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let mediaRec, chunks = [], stream, analyser, raf, tick, t0 = 0, outBlob = null;
+let sr = null, srOn = false, finalText = '';
+
+const status = (m, err) => { const s = $('status'); s.textContent = m; s.className = 'status' + (err ? ' err' : ''); };
+const fmt = ms => { const s = ms/1000; return String(Math.floor(s/60)).padStart(2,'0') + ':' + (s%60).toFixed(1).padStart(4,'0'); };
+const upd = () => { $('goBtn').disabled = !$('txt').value.trim() || !$('voice').value; };
+$('txt').oninput = upd;
+
+// ---- Danh sách giọng từ app ----
+(async () => {
+  try {
+    const r = await fetch('/api/voices'); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    const sel = $('voice'); sel.replaceChildren();
+    const groups = {};
+    for (const v of j.voices) {
+      const g = v.group || 'Giọng Adam & giọng của tôi';
+      (groups[g] ||= document.createElement('optgroup')).label = g;
+      groups[g].appendChild(new Option(v.name, v.id));
+    }
+    Object.values(groups).forEach(g => sel.appendChild(g));
+    const buaId = j.voices.find(v => /adam b/i.test(v.name))?.id;
+    sel.value = localStorage.getItem('voice') || buaId || sel.options[0]?.value;
+    if (j.warning) status(j.warning, true);
+    upd();
+  } catch (e) { $('voice').replaceChildren(new Option('Không tải được giọng: ' + e.message)); }
+})();
+$('voice').onchange = () => localStorage.setItem('voice', $('voice').value);
+
+// ---- Thu âm + chữ trực tiếp ----
+async function startRec(){
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ status('Không mở được micro: ' + e.message, true); return; }
+  chunks = []; mediaRec = new MediaRecorder(stream);
+  mediaRec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  mediaRec.onstop = () => {
+    cancelAnimationFrame(raf); clearInterval(tick); stream.getTracks().forEach(t => t.stop());
+    $('orig').src = URL.createObjectURL(new Blob(chunks, {type: mediaRec.mimeType})); $('orig').classList.remove('hidden');
+    status('Đã thu xong. Kiểm tra chữ ở bước 2 rồi bấm "Tạo giọng từ chữ".'); upd();
+  };
+  const ac = new AudioContext(); analyser = ac.createAnalyser(); analyser.fftSize = 1024;
+  ac.createMediaStreamSource(stream).connect(analyser); drawWave();
+  startLive(); mediaRec.start(); t0 = performance.now();
+  tick = setInterval(() => $('timer').textContent = fmt(performance.now() - t0), 100);
+  $('recBtn').textContent = '■ Dừng thu'; $('recBtn').classList.add('on'); status('');
+}
+function stopRec(){ stopLive(); mediaRec.stop(); $('recBtn').textContent = '● Thu lại'; $('recBtn').classList.remove('on'); }
+$('recBtn').onclick = () => (mediaRec && mediaRec.state === 'recording') ? stopRec() : startRec();
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); $('recBtn').click(); }
+});
+
+function startLive(){
+  $('txt').value = ''; finalText = '';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { status('Trình duyệt này không tự ghi chữ được, hãy dùng Chrome/Edge hoặc tự gõ ở bước 2.', true); return; }
+  sr = new SR(); sr.lang = 'vi-VN'; sr.continuous = true; sr.interimResults = true; srOn = true;
+  sr.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t + ' '; else interim += t;
+    }
+    $('txt').value = finalText + interim; upd();
+  };
+  sr.onend = () => { if (srOn) try { sr.start(); } catch (_) {} };
+  try { sr.start(); } catch (_) {}
+}
+function stopLive(){ srOn = false; if (sr) try { sr.stop(); } catch (_) {} }
+
+function drawWave(){
+  const c = $('wave'), g = c.getContext('2d');
+  c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
+  const d = new Uint8Array(analyser.fftSize);
+  (function loop(){
+    analyser.getByteTimeDomainData(d); g.clearRect(0,0,c.width,c.height);
+    g.strokeStyle = '#ff4d5e'; g.lineWidth = 2; g.beginPath();
+    d.forEach((v,i) => { const x = i/d.length*c.width, y = v/255*c.height; i ? g.lineTo(x,y) : g.moveTo(x,y); });
+    g.stroke(); raf = requestAnimationFrame(loop);
+  })();
+}
+
+// ---- Tạo giọng bằng đúng bộ giọng của app ----
+$('goBtn').onclick = async () => {
+  $('goBtn').disabled = true; status('Đang tạo giọng… (lần đầu dùng giọng này có thể mất vài chục giây)');
+  try {
+    const r = await fetch('/api/voices/preview', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: $('txt').value.trim(), voiceId: $('voice').value})
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Lỗi ' + r.status);
+    outBlob = await r.blob();
+    $('out').src = URL.createObjectURL(outBlob); $('out').classList.remove('hidden');
+    $('dlBtn').disabled = false; status('Xong! Nghe thử rồi tải về.');
+  } catch (e) { status(e.message, true); }
+  upd();
+};
+$('dlBtn').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(outBlob);
+  const name = $('voice').selectedOptions[0].text.split(' · ')[0].replace(/[^\p{L}\p{N}]+/gu, '-');
+  a.download = `${name}-${new Date().toISOString().slice(11,19).replace(/:/g,'')}.mp3`; a.click();
+};
+</script>
+</body>
+</html>

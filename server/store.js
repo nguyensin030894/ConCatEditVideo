@@ -92,14 +92,15 @@ export function getProject(id) {
 export function saveProject(id, body) {
   const dir = projectDir(id);
   const old = readJson(path.join(dir, 'project.json'), {});
-  const { name, ratio, clips, script, voiceText, overlays, subRows, mutedTracks, topic, notes, sourceMode, links, platform, post, skillId, provider, voiceId, voiceSpeed, seconds } = body;
+  const { name, ratio, clips, script, voiceText, overlays, subRows, voiceRows, mutedTracks, topic, notes, sourceMode, links, platform, post, skillId, provider, voiceId, voiceSpeed, seconds } = body;
   const next = { ...old, id, updatedAt: Date.now() };
   if (typeof name === 'string') next.name = name.slice(0, 120);
   if (['9:16', '16:9', '1:1'].includes(ratio)) next.ratio = ratio;
   if (Array.isArray(clips)) next.clips = clips;
   if (Number.isInteger(overlays) && overlays >= 1 && overlays <= 8) next.overlays = overlays;
   if (Number.isInteger(subRows) && subRows >= 1 && subRows <= 8) next.subRows = subRows;
-  if (Array.isArray(mutedTracks)) next.mutedTracks = mutedTracks.filter((t) => ['sound', 'voice', 'music'].includes(t));
+  if (Number.isInteger(voiceRows) && voiceRows >= 1 && voiceRows <= 4) next.voiceRows = voiceRows;
+  if (Array.isArray(mutedTracks)) next.mutedTracks = mutedTracks.filter((t) => ['sound', 'music'].includes(t) || /^voice[2-4]?$/.test(t));
   if (typeof script === 'string') next.script = script;
   if (typeof topic === 'string') next.topic = topic;
   if (typeof platform === 'string') next.platform = platform.slice(0, 20);

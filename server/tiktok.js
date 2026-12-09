@@ -29,7 +29,7 @@ export async function list() {
   const d = read();
   const channels = await Promise.all(d.channels.map(async (c) => ({
     id: c.id, name: c.name, platform: PLATFORMS[c.platform] ? c.platform : 'tiktok', open: await cdp.alive(c.port),
-    loggedIn: d.info[c.id]?.loggedIn ?? null, checkedAt: d.info[c.id]?.checkedAt || 0, lastPost: d.info[c.id]?.lastPost || 0,
+    loggedIn: d.info[c.id]?.loggedIn ?? null, checkedAt: d.info[c.id]?.checkedAt || 0, lastPost: d.info[c.id]?.lastPost || 0, draft: !!d.info[c.id]?.draft,
   })));
   return { channels, running: running(), job: job && view(job) };
 }
@@ -58,6 +58,13 @@ export function add(name, platform = 'tiktok') {
   d.channels.push(channel);
   write(d);
   return channel;
+}
+
+// Chỉ lưu nháp trên TikTok Studio, không đăng: bạn mở app TikTok trên điện thoại, vào Bản nháp rồi đăng ở đó.
+export function setDraft(id, on) {
+  find(id);
+  setInfo(id, { draft: !!on });
+  return { draft: !!on };
 }
 
 export function rename(id, name) {
@@ -132,6 +139,14 @@ const clickText = (words) => `(() => {
   if (b) { b.click(); return true; }
   return false;
 })()`;
+// Bấm phần tử bất kỳ (kể cả div) có chữ khớp: nút "Sửa ảnh bìa" của TikTok không phải là <button>.
+const clickAny = (words) => `(() => {
+  const re = new RegExp('^(${words})$', 'i');
+  const els = [...document.querySelectorAll('button, [role="button"], [role="tab"], div, span, a')].filter((x) => x.offsetParent !== null && re.test((x.innerText || '').trim()));
+  const e = els.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length)[0];
+  if (e) { e.click(); return true; }
+  return false;
+})()`;
 const focusEditor = `(() => {
   const e = [...document.querySelectorAll(${JSON.stringify(EDITOR)})].find((x) => x.offsetParent !== null);
   if (!e) return false;
@@ -148,6 +163,8 @@ const clickPost = `(() => {
   const b = document.querySelector('button[data-e2e="post_video_button"]') || [...document.querySelectorAll('button')].find((x) => x.offsetParent !== null && /^(Post|Đăng)$/i.test((x.innerText || '').trim()));
   if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true;
 })()`;
+const SAVE_DRAFT = 'Save draft|Save as draft|Lưu bản nháp|Lưu nháp|Lưu thành bản nháp';
+const drafted = `(() => /draft (is )?saved|saved (to|as) drafts?|Đã lưu (vào )?bản nháp|Bản nháp đã được lưu/i.test(document.body.innerText) || /tiktokstudio\\/content/.test(location.href))()`;
 const posted = `(() => /tiktokstudio\\/content/.test(location.href) || /Your video (is being|has been) (uploaded|posted)|Video của bạn (đang|đã)|Manage your posts|Quản lý bài đăng/i.test(document.body.innerText))()`;
 
 /* ---------- Đăng nhập ---------- */
@@ -217,13 +234,62 @@ async function reachUpload(page, c, file, say) {
   if (!await page.attach(FILE_INPUT, [file])) throw new Error('Không đưa được video vào trang đăng');
 }
 
+const editorText = `(() => { const e = [...document.querySelectorAll(${JSON.stringify(EDITOR)})].find((x) => x.offsetParent !== null); return e ? (e.innerText || '').replace(/\\s+/g, ' ').trim() : null; })()`;
+// Xóa sạch ô mô tả rồi gõ nội dung. TikTok tự điền sẵn tên file video vào ô này, nếu không xóa thì bài đăng bị lặp tiêu đề.
+async function writeCaption(page, caption) {
+  const head = caption.replace(/\s+/g, ' ').trim().slice(0, 25);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (!await page.eval(focusEditor)) throw new Error('Không điền được mô tả');
+    for (let i = 0; i < 3 && await page.eval(editorText).catch(() => ''); i++) {
+      // Ctrl+A rồi Xóa bằng bàn phím thật (execCommand đôi khi không chọn hết trong ô soạn thảo của TikTok).
+      await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', modifiers: 2, windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65, commands: ['selectAll'] });
+      await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', modifiers: 2, windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65 });
+      await page.key('Backspace', 'Backspace', 8);
+      await sleep(300);
+    }
+    await page.type(caption);
+    await sleep(900);
+    const now = await page.eval(editorText).catch(() => '');
+    // Đúng khi nội dung bắt đầu bằng câu đầu của bài đăng (không còn tên file phía trước).
+    if (now && now.replace(/\s+/g, ' ').startsWith(head)) return;
+    await sleep(1000); // TikTok có thể điền tên file trễ: xóa và gõ lại
+  }
+  throw new Error('ô mô tả vẫn còn chữ thừa, hãy kiểm tra trong cửa sổ trình duyệt');
+}
+
+// Đặt ảnh bìa cho video TikTok: Sửa ảnh bìa → Tải ảnh bìa lên → chọn file → Xác nhận. Giao diện hay đổi nên lỗi thì chỉ báo, vẫn đăng.
+async function setTikTokCover(page, cover) {
+  if (!await waitUntil(page, clickAny('Edit cover|Chỉnh sửa ảnh bìa|Sửa ảnh bìa|Chỉnh ảnh bìa'), 90000)) throw new Error('không thấy nút sửa ảnh bìa');
+  await sleep(1500);
+  await waitUntil(page, clickAny('Upload cover|Tải ảnh bìa lên|Tải lên ảnh bìa|Tải ảnh lên'), 15000);
+  await sleep(1000);
+  if (!await waitUntil(page, `!!document.querySelector('input[type="file"][accept*="image"]')`, 15000)) throw new Error('không thấy ô tải ảnh bìa');
+  if (!await page.attach('input[type="file"][accept*="image"]', [cover])) throw new Error('không đưa được ảnh bìa vào trang');
+  await sleep(2500);
+  if (!await waitUntil(page, clickText('Confirm|Xác nhận|Done|Hoàn tất|Save|Lưu'), 20000)) throw new Error('không bấm được Xác nhận ảnh bìa');
+  await sleep(1500);
+}
+
 async function fillTikTok(page, caption, item, say) {
   if (!await waitUntil(page, visible(EDITOR), 120000)) throw new Error('Không thấy ô mô tả sau khi tải video lên');
   await sleep(1500);
   if (caption.trim()) {
-    if (!await page.eval(focusEditor)) throw new Error('Không điền được mô tả');
-    await page.type(caption);
-    await sleep(800);
+    await writeCaption(page, caption);
+  }
+  if (item.cover) {
+    say('working', 'Đang đặt ảnh bìa…');
+    try { await setTikTokCover(page, item.cover); item.coverNote = ''; }
+    catch (e) { item.coverNote = ` (chưa đặt được ảnh bìa: ${e.message})`; }
+  }
+  if (item.draft) {
+    say('working', 'Đang chờ TikTok xử lý video để lưu nháp…');
+    // Chờ nút Đăng sáng (video xử lý xong) rồi tìm nút Lưu bản nháp; nhiều tài khoản TikTok web chỉ có Đăng và Bỏ đi, không có nháp.
+    if (!await waitUntil(page, postReady, 15 * 60 * 1000)) throw new Error('TikTok xử lý video quá lâu');
+    if (!await waitUntil(page, clickText(SAVE_DRAFT), 20000)) { item.keepOpen = true; throw new Error('Trang đăng TikTok của tài khoản này không có nút Lưu bản nháp (chỉ có Đăng và Bỏ đi), nên video CHƯA được đăng và cũng chưa lưu nháp. Cửa sổ trình duyệt vẫn mở'); }
+    const saved = await waitUntil(page, drafted, 60000, async () => { await page.eval(clickText('Save|Lưu|Confirm|Xác nhận|Save anyway')).catch(() => {}); });
+    if (!saved) { item.keepOpen = true; throw new Error('Đã bấm Lưu bản nháp nhưng chưa thấy TikTok xác nhận. Hãy xem cửa sổ trình duyệt để kiểm tra'); }
+    item.drafted = true;
+    return;
   }
   // Chờ TikTok xử lý video xong (nút Đăng sáng lên) rồi bấm Đăng.
   say('working', 'Đang chờ TikTok xử lý video…');
@@ -245,9 +311,7 @@ async function fillFacebook(page, caption, item, say) {
     await sleep(3000);
     if (!filled && await page.eval(visible(EDITOR)).catch(() => false)) {
       if (caption.trim()) {
-        if (!await page.eval(focusEditor)) continue;
-        await page.type(caption);
-        await sleep(800);
+        await writeCaption(page, caption);
       }
       filled = true;
       say('working', 'Đã điền mô tả, đang chờ nút Chia sẻ…');
@@ -261,8 +325,10 @@ async function fillFacebook(page, caption, item, say) {
   if (!ok) { item.keepOpen = true; throw new Error('Đã bấm Chia sẻ nhưng chưa thấy Facebook xác nhận. Hãy xem cửa sổ trình duyệt để kiểm tra'); }
 }
 
-async function postOne(item, file, caption, say) {
+async function postOne(item, file, body, title, say) {
   const c = find(item.channelId);
+  // TikTok không đăng tiêu đề: chỉ mô tả + hashtag. Facebook Reels thì tiêu đề đứng đầu bài.
+  const caption = c.platform === 'facebook' && title ? `${title}\n\n${body}` : body;
   say('working', 'Đang mở trình duyệt…');
   const page = await openPage(c, platformOf(c).upload);
   let finished = false;
@@ -271,7 +337,7 @@ async function postOne(item, file, caption, say) {
     await (c.platform === 'facebook' ? fillFacebook : fillTikTok)(page, caption, item, say);
     finished = true;
     setInfo(c.id, { lastPost: Date.now() });
-    say('done', 'Đã đăng xong');
+    say('done', item.drafted ? `Đã lưu bản nháp${item.coverNote || ''}: mở TikTok trên điện thoại, vào Hồ sơ → Bản nháp để đăng` : `Đã đăng xong${item.coverNote || ''}`);
   } finally {
     page.close();
     if (finished) await closeBrowser(c); // đăng xong thì tắt trình duyệt cho nhẹ máy; phiên đăng nhập vẫn lưu trong hồ sơ
@@ -279,7 +345,7 @@ async function postOne(item, file, caption, say) {
 }
 
 // name: file mp4 trong thư mục xuất. channelIds: các kênh cần đăng (một hoặc nhiều).
-export function post(name, caption, channelIds, notify) {
+export function post(name, caption, channelIds, notify, title = '') {
   if (running()) throw new HttpError(409, 'Đang đăng bài, đợi xong rồi đăng tiếp');
   const file = path.join(EXPORTS, String(name || ''));
   if (!name || !path.resolve(file).startsWith(path.resolve(EXPORTS)) || !/\.mp4$/i.test(file) || !fs.existsSync(file)) throw new HttpError(400, 'Chưa chọn video đã xuất để đăng');
@@ -287,9 +353,13 @@ export function post(name, caption, channelIds, notify) {
   const ids = [...new Set(channelIds || [])].filter((id) => d.channels.some((c) => c.id === id));
   if (!ids.length) throw new HttpError(400, 'Hãy chọn ít nhất một kênh để đăng');
   const text = String(caption || '').trim().slice(0, 2200);
+  const head = String(title || '').trim().slice(0, 200);
+  // Ảnh bìa: file thumbnail.* nằm cạnh video đã xuất (video AI tự có).
+  const dir = path.dirname(file);
+  const cover = fs.readdirSync(dir).filter((f) => /^thumbnail\.(png|jpe?g|webp)$/i.test(f)).map((f) => path.join(dir, f))[0] || '';
   job = {
     id: newId(), name, caption: text, finished: false, cancelled: false,
-    items: ids.map((id) => ({ channelId: id, channel: d.channels.find((c) => c.id === id).name, state: 'queued', message: 'Đang chờ tới lượt' })),
+    items: ids.map((id) => ({ channelId: id, channel: d.channels.find((c) => c.id === id).name, state: 'queued', message: 'Đang chờ tới lượt', cover, draft: !!d.info[id]?.draft && d.channels.find((c) => c.id === id).platform !== 'facebook' })),
   };
   const mine = job;
   const send = () => notify({ type: 'tiktok', job: view(mine) });
@@ -298,7 +368,7 @@ export function post(name, caption, channelIds, notify) {
     for (const item of mine.items) {
       if (mine.cancelled) { item.state = 'error'; item.message = 'Đã hủy'; continue; }
       const say = (state, message) => { item.state = state; item.message = message; send(); };
-      try { await postOne(item, file, text, say); }
+      try { await postOne(item, file, text, head, say); }
       catch (e) { say('error', e.message); }
     }
     mine.finished = true;

@@ -34,6 +34,12 @@ async function launch() {
 }
 
 // Nội dung bài đăng: tiêu đề, mô tả, hashtag do AI viết ở bước 2 (đã sửa tay thì lấy bản sửa).
+// Tách tiêu đề với phần mô tả + hashtag: TikTok chỉ dùng phần sau, Facebook Reels dùng cả hai.
+export function captionParts(job) {
+  const p = job.post || {};
+  return { title: String(p.title || job.title || '').trim(), body: [p.description || '', (p.hashtags || []).join(' ')].map((x) => String(x).trim()).filter(Boolean).join('\n\n').slice(0, 2000) };
+}
+
 export function captionOf(job) {
   const p = job.post || {};
   const tags = (p.hashtags || []).join(' ');

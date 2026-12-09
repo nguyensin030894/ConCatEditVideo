@@ -7,6 +7,7 @@ import { subStyle, editProjectStyle } from './substyle.js';
 import { MOTIONS } from './motion.js';
 import { loadVoices, SAMPLE } from './panels.js';
 import { h, editTheme, editStyle, transitionOptions } from './autotheme.js';
+import { learnStyle } from './stylelearn.js';
 import { channelPicker, pickedChannels, postNow as postToChannels, channelsReady } from './tiktok.js';
 
 const page = $('#autoPage');
@@ -227,6 +228,17 @@ function setupCard() {
     else if (saved === 'deleted' && job.styleId === fresh.id) await saveJob({ styleId: '' });
     renderAll();
   });
+  // Học từ video mẫu của người dùng, xem lại rồi dùng luôn; nhịp cắt cảnh của mẫu đổi thành thời lượng mỗi cảnh.
+  const learn = h('button', { textContent: '🎞 Học từ video mẫu', disabled: locked, title: 'Tải video mẫu lên, AI phân tích rồi lưu thành phong cách' });
+  learn.onclick = async () => {
+    const fresh = await learnStyle();
+    if (!fresh) return;
+    await loadStyles();
+    const saved = await editStyle(fresh);
+    await loadStyles();
+    if (saved && saved !== 'deleted') await saveJob({ styleId: saved.id, ...(saved.shot >= 2 ? { perScene: Math.min(30, Math.round(saved.shot)) } : {}) });
+    renderAll();
+  };
   const kind = h('select', { disabled: locked }, new Option('Video tĩnh: ảnh + chữ + giọng đọc', 'static'), new Option('Video động: Flow tạo clip chuyển động và tự nói', 'motion'));
   kind.value = job.kind === 'motion' ? 'motion' : 'static';
   kind.onchange = () => { pendingVoice = null; saveJob({ kind: kind.value }).then(renderAll); };
@@ -274,7 +286,7 @@ function setupCard() {
       h('div', { className: 'grow' }, h('label', { textContent: 'Một ảnh hiện tối đa (giây)' }), per)),
     h('label', { textContent: 'Kiểu video' }), kind,
     h('label', { textContent: 'Phong cách video' }),
-    h('div', { className: 'row' }, h('div', { className: 'grow' }, style), edit, add),
+    h('div', { className: 'row' }, h('div', { className: 'grow' }, style), edit, add, learn),
     thumbs,
     cast.length > 1 && h('label', { textContent: 'Nhân vật chính (nam / nữ)' }),
     cast.length > 1 && h('div', { className: 'row' }, h('div', { className: 'grow' }, lead), leadRef && h('div', { className: 'auRefs' }, h('div', { className: 'ref' }, h('img', { src: `/api/themes/${theme.id}/ref/${leadRef}`, alt: '' })))),
@@ -748,7 +760,7 @@ function buildCard() {
   const postNow = h('button', { className: 'primary wide', textContent: exported ? '📤 Đăng lên các kênh đã chọn' : '📤 Xuất video và đăng lên các kênh đã chọn', disabled: !job.built || (!exported && !!exportState && !exportState.error), title: 'Tự mở trình duyệt, đưa video lên và bấm Đăng' });
   postNow.onclick = () => busy(postNow, 'Đang bắt đầu…', async () => {
     if (!pickedChannels().length) throw new Error('Hãy tick ít nhất một kênh để đăng');
-    if (exported) await postToChannels(exportState.name, postCaption());
+    if (exported) await postToChannels(exportState.name, postCaption(), String(job.post?.title || '').trim());
     else { await exportNow(); toast('Đang xuất video, xuất xong sẽ tự đăng lên các kênh đã chọn'); }
   }).catch((e) => toast(e.message, true));
   const bar = exportKind() === 'run' ? h('progress', { max: 100, value: exportState.percent || 0 }) : null;
@@ -758,7 +770,7 @@ function buildCard() {
     h('h3', {}, h('i', { className: job.built ? '' : 'wait', textContent: '5' }), 'Dựng và xuất'),
     ready ? null : h('small', { className: 'muted', textContent: job.kind === 'motion' ? 'Cần có video Flow cho mọi cảnh trước khi dựng.' : 'Cần có giọng và ảnh cho mọi cảnh trước khi dựng.' }),
     h('div', { className: 'row' }, build, edit, exportButton),
-    h('div', { className: 'ttBox' }, h('b', { textContent: 'Đăng lên (tick một hoặc nhiều kênh)' }), channelPicker(), postNow),
+    h('div', { className: 'ttBox' }, h('b', { textContent: 'Đăng lên (tick một hoặc nhiều kênh)' }), channelPicker(() => exportState?.name || ''), postNow),
     bar, exportText,
     exportState?.error && h('span', { className: 'auErr', textContent: exportState.error }),
     exportState?.name && h('p', { className: 'auLinks' }, '✅ Đã xuất: ', h('a', { href: `/exports/${exportState.name.split('/').map(encodeURIComponent).join('/')}`, target: '_blank', textContent: exportState.name }), ' ',
@@ -890,7 +902,7 @@ async function assemble() {
 // Nền tảng sẽ mở trang đăng sau khi xuất xong (nhớ lại giữa các lần mở).
 // Kênh đã tick sẽ được đăng ngay khi xuất xong. Nội dung bài lấy từ tiêu đề, mô tả, hashtag ở bước 4.
 const publishTo = () => pickedChannels();
-const postCaption = () => [job.post?.title, job.post?.description, (job.post?.hashtags || []).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(String.fromCharCode(10, 10)).slice(0, 2200);
+const postCaption = () => [job.post?.description, (job.post?.hashtags || []).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(String.fromCharCode(10, 10)).slice(0, 2200);
 channelsReady();
 on('publish', (e) => toast(e.message, e.state === 'manual'));
 async function exportNow() {

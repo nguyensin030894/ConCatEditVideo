@@ -2,6 +2,7 @@
 import { $, state, on, api, toast, commit, save, select } from './core.js';
 import { uploadTextFrames, pause } from './preview.js';
 import { buildEdit } from './aiplan.js';
+import { isRawFootage, reviewFromFootage } from './footage.js';
 
 const pane = $('#aiPane');
 const part = (name) => pane.querySelector(`[data-ai="${name}"]`);
@@ -56,12 +57,70 @@ on('aiExport', (e) => {
   toast('Video AI đã render xong');
 });
 
+// Hộp chọn dạng video trước khi AI dựng: review thì có lời kêu gọi mua ở cuối.
+const KINDS = [['review', 'Video review sản phẩm (có lời kêu gọi ở cuối)'], ['story', 'Video thường (không kêu gọi)']];
+function askFootageOptions(project) {
+  return new Promise((resolve) => {
+    const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText = 'width:min(440px,92vw);padding:18px;border-radius:12px;background:var(--panel,#1d1f26);color:inherit;border:1px solid #444';
+    const kind = el('select', { style: 'width:100%' }, ...KINDS.map(([v, t]) => new Option(t, v)));
+    kind.value = localStorage.getItem('footageKind') || 'review';
+    const hint = el('input', { placeholder: 'Tên sản phẩm (để trống: AI tự nhận ra từ hình)', value: project.topic || '', style: 'width:100%' });
+    const cta = el('input', { value: localStorage.getItem('footageCta') || 'Link sản phẩm ở góc trái nhé', style: 'width:100%' });
+    const ctaRow = el('label', { style: 'display:block' }, 'Lời kêu gọi ở cuối video', cta);
+    const sync = () => { ctaRow.style.display = kind.value === 'review' ? 'block' : 'none'; };
+    kind.onchange = sync;
+    sync();
+    const finish = (value) => { dialog.close(); dialog.remove(); resolve(value); };
+    const ok = el('button', { className: 'primary', textContent: '✨ Bắt đầu dựng', onclick: () => {
+      localStorage.setItem('footageKind', kind.value);
+      if (cta.value.trim()) localStorage.setItem('footageCta', cta.value.trim());
+      finish({ kind: kind.value, hint: hint.value.trim(), cta: kind.value === 'review' ? cta.value.trim() : '' });
+    } });
+    const cancel = el('button', { textContent: 'Hủy', onclick: () => finish(null) });
+    dialog.append(el('b', { textContent: 'AI dựng video từ footage' }),
+      el('label', { style: 'display:block;margin-top:10px' }, 'Dạng video', kind),
+      el('label', { style: 'display:block;margin-top:10px' }, 'Sản phẩm', hint),
+      el('div', { style: 'margin-top:10px' }, ctaRow),
+      el('div', { style: 'margin-top:14px;display:flex;gap:8px;justify-content:flex-end' }, cancel, ok));
+    dialog.addEventListener('cancel', () => resolve(null));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+// Footage thô chưa có lời: AI dựng cả bài review (cắt cảnh, viết lời, giọng đọc, phụ đề) rồi đặt lên timeline để duyệt.
+async function startFootage() {
+  if (job?.state === 'working') return show('working', part('step').textContent);
+  const project = state.project;
+  const options = await askFootageOptions(project);
+  if (!options) return;
+  const mine = (job = { project, state: 'working', rendering: false, footage: true });
+  const step = (message, percent) => { if (job === mine) show('working', message, percent); };
+  pause();
+  part('video').removeAttribute('src');
+  part('video').load();
+  part('frame').style.aspectRatio = project.ratio.replace(':', ' / ');
+  step('Đang chuẩn bị…');
+  try {
+    await save();
+    const done = await reviewFromFootage({ ...options, provider: document.querySelector('#provider').value, onStep: step, alive: () => job === mine });
+    if (job !== mine || !done) return;
+    job = null;
+    pane.hidden = true;
+    const skipped = done.skipped ? `, bỏ ${done.skipped} cảnh không dùng` : '';
+    toast(`Đã dựng ${done.scenes} cảnh${skipped} (${done.seconds} giây)${done.product ? ` về "${done.product}"` : ''}. Duyệt lại trên timeline; Ctrl+Z để quay về footage gốc.`);
+  } catch (e) { fail(mine, e.message); }
+}
+
 $('#aiMake').onclick = () => {
   if (!state.project.media.some((m) => m.type === 'video')) return toast('Hãy tải video lên trước', true);
   if (state.project.media.some((m) => m.status === 'processing')) return toast('Video đang được xử lý, đợi một chút rồi bấm lại', true);
+  if (isRawFootage(state.project) && confirm('Timeline đang là footage chưa dựng.\n\nOK: AI dựng bài review (cắt cảnh, tìm thông tin sản phẩm, viết lời, tạo giọng, phụ đề) rồi đặt lên timeline cho bạn duyệt.\nHủy: chỉ thêm phụ đề theo lời nói có sẵn trong video.')) return startFootage();
   start();
 };
-part('retry').onclick = start;
+part('retry').onclick = () => (job?.footage ? startFootage() : start());
 part('folder').onclick = () => api('/api/open-exports', { method: 'POST' }).catch((e) => toast(e.message, true));
 part('apply').onclick = () => {
   if (job?.state !== 'done' || job.project !== state.project) return;

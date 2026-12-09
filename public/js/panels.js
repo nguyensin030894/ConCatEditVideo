@@ -607,9 +607,9 @@ $('#openExport').onclick = () => {
         const channels = pickedChannels();
         if (!channels.length) throw new Error('Hãy tick ít nhất một kênh để đăng, hoặc bỏ tick "Tự động đăng"');
         const p = state.project.post;
-        const caption = p ? [p.titles?.[0], p.description, p.hashtags].map((x) => String(x || '').trim()).filter(Boolean).join(String.fromCharCode(10, 10)) : '';
+        const caption = p ? [p.description, p.hashtags].map((x) => String(x || '').trim()).filter(Boolean).join(String.fromCharCode(10, 10)) : '';
         if (!caption && !confirm('Chưa có tiêu đề, mô tả, hashtag (bấm "Gợi ý" ở trên). Vẫn đăng không kèm mô tả?')) { d('#exStart').disabled = false; d('#exState').textContent = ''; return; }
-        Object.assign(json, { publish: channels, caption });
+        Object.assign(json, { publish: channels, caption, title: String(p?.titles?.[0] || '') });
       }
       await api(`/api/projects/${state.project.id}/export`, { method: 'POST', json });
       exporting = true;

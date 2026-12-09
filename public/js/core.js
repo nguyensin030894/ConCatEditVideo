@@ -33,6 +33,7 @@ export const layerOf = (track) => (track === 'main' ? 0 : isOverlay(track) ? ove
 export const trackInfo = (id) => {
   if (isOverlay(id)) return { id, label: overlayNumber(id) === 1 ? 'Lớp phủ' : `Lớp phủ ${overlayNumber(id)}`, accepts: ['video', 'image'] };
   if (isSub(id)) return { id, label: subNumber(id) === 1 ? 'Phụ đề' : `Phụ đề ${subNumber(id)}`, accepts: ['text'] };
+  if (isVoiceRow(id) && id !== 'voice') return { id, label: `Giọng đọc ${voiceNumber(id)}`, accepts: ['audio'] };
   return TRACKS.find((t) => t.id === id);
 };
 // Danh sách hàng từ trên xuống: lớp phủ và phụ đề số lớn nằm trên.
@@ -40,16 +41,50 @@ const stacked = (count, id) => Array.from({ length: count }, (_, i) => trackInfo
 export const trackList = () => TRACKS.flatMap((t) => {
   if (t.id === 'overlay') return stacked(overlayCount(), overlayId);
   if (t.id === 'sub') return stacked(subCount(), subId);
+  // Hàng giọng đọc thêm nằm bên dưới hàng Giọng đọc chính.
+  if (t.id === 'voice') return Array.from({ length: voiceCount() }, (_, i) => trackInfo(voiceRowId(i + 1)));
   return [t];
 });
 
 /* ---------- Tắt / bật tiếng cả hàng âm thanh ---------- */
-export const hasSpeaker = (track) => ['sound', 'voice', 'music'].includes(track);
+export const hasSpeaker = (track) => ['sound', 'music'].includes(track) || isVoiceRow(track);
 export const trackMuted = (track) => !!state.project?.mutedTracks?.includes(track);
 export function toggleTrackMute(track) {
   const muted = state.project.mutedTracks || [];
   state.project.mutedTracks = trackMuted(track) ? muted.filter((t) => t !== track) : [...muted, track];
   commit();
+}
+
+/* ---------- Nhiều hàng giọng đọc (Giọng đọc, Giọng đọc 2…) ---------- */
+export const MAX_VOICE_ROWS = 4;
+export const isVoiceRow = (track) => /^voice[2-4]?$/.test(track);
+export const voiceRowId = (n) => (n === 1 ? 'voice' : `voice${n}`);
+const voiceNumber = (track) => Number(track.slice(5) || 1);
+export const voiceCount = () => Math.max(state.project?.voiceRows || 1, ...(state.project?.clips || []).filter((c) => isVoiceRow(c.track)).map((c) => voiceNumber(c.track)));
+
+export function addVoiceRow() {
+  const count = voiceCount();
+  if (count >= MAX_VOICE_ROWS) return toast(`Tối đa ${MAX_VOICE_ROWS} hàng giọng đọc`, true);
+  state.project.voiceRows = count + 1;
+  commit();
+  emit('select');
+  return voiceRowId(count + 1);
+}
+
+export function removeVoiceRow(track) {
+  const number = voiceNumber(track);
+  const count = voiceCount();
+  state.project.clips = state.project.clips.filter((c) => c.track !== track);
+  for (const c of state.project.clips) {
+    if (isVoiceRow(c.track) && voiceNumber(c.track) > number) c.track = voiceRowId(voiceNumber(c.track) - 1);
+  }
+  state.project.voiceRows = Math.max(1, count - 1);
+  state.project.mutedTracks = (state.project.mutedTracks || []).filter((t) => t !== track);
+  state.selected = null;
+  state.multi = [];
+  commit();
+  seek(state.time);
+  emit('select');
 }
 
 /* ---------- Nhiều hàng phụ đề ---------- */
@@ -213,6 +248,15 @@ export async function api(url, { method = 'GET', json, body, raw } = {}) {
   });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Lỗi ${res.status}`);
   return raw ? res.blob() : res.json();
+}
+
+// Việc tạo giọng theo phụ đề đang chạy ngầm (sống qua việc dựng lại bảng chi tiết).
+export const speakJob = { label: '' };
+export function speakShow() {
+  for (const b of document.querySelectorAll('[data-speak]')) {
+    b.disabled = !!speakJob.label;
+    b.textContent = speakJob.label || b.dataset.speak;
+  }
 }
 
 // Chạy một việc lâu: khóa nút, báo lỗi nếu có.

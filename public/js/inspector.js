@@ -1,5 +1,5 @@
 // Bảng chỉnh thuộc tính của clip đang chọn.
-import { $, state, on, selectedClip, selectedClips, select, removeClip, mediaOf, commit, changed, clamp, end, snapFrame, toast, previousClip, applyTransitionToAll, TRANSITIONS, canDetach, detachAudio, textGroup, selectMany, speedGroup } from './core.js';
+import { $, state, on, selectedClip, selectedClips, select, removeClip, mediaOf, commit, changed, clamp, end, snapFrame, toast, previousClip, applyTransitionToAll, TRANSITIONS, canDetach, detachAudio, textGroup, selectMany, speedGroup, isSub, emit, speakJob } from './core.js';
 import { previewRange } from './preview.js';
 import { el, field, slider, choice, group, percent, seconds } from './controls.js';
 import { GRADE_DEFAULT, isGraded } from './grade.js';
@@ -151,6 +151,7 @@ function groupPanel(clips) {
     ...(texts.length ? groupStyleFields(texts, render) : []),
     ...groupSpeed(clips.filter((c) => c.type === 'video' || c.type === 'audio')),
     ...(visuals.length ? colorFields(visuals) : []),
+    ...(texts.some((c) => isSub(c.track)) ? [el('div', { className: 'field' }, (() => { const name = `🎙 Tạo giọng theo ${texts.filter((c) => isSub(c.track)).length} phụ đề đã chọn`; const b = button(name, () => { if (!speakJob.label) emit('speakSubs', { clips: texts }); }, 'primary wide'); b.dataset.speak = name; if (speakJob.label) { b.disabled = true; b.textContent = speakJob.label; } return b; })())] : []),
     el('div', { className: 'field' }, Object.assign(button(`📝 Tạo phụ đề cho ${sounding.length} đoạn`, () => makeCaptions(sounding), 'primary wide'), { disabled: !sounding.length })),
     el('div', { className: 'field' }, button('🗑 Xóa các clip đã chọn', () => removeClip($('#ripple').checked))),
     el('div', { className: 'field' }, button('Bỏ chọn (Esc)', () => select(null))),

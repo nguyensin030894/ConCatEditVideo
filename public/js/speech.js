@@ -1,9 +1,10 @@
 // Tạo giọng đọc từ chữ (kịch bản, ô nhập, hoặc clip chữ) và chữ chạy theo giọng.
-import { $, state, on, emit, api, busy, toast, uid, end, commit, select, selectMany, seek, freeStart, snapFrame, subId, subNumber, MAX_SUBS, trackInfo, videoLength, formatTime } from './core.js';
+import { $, state, on, emit, api, busy, speakJob, speakShow, toast, uid, end, commit, select, selectMany, seek, freeStart, snapFrame, subId, subNumber, isSub, trackEnd, MAX_SUBS, trackInfo, videoLength, formatTime } from './core.js';
 import { PRESETS, estimateWords, splitWords } from './text.js';
 import { subStyle, presetStyle, captionClip, setPreviewSource } from './substyle.js';
 import { voiceSpeed } from './speed.js';
 import { pause } from './preview.js';
+import { fitScene } from './footage.js';
 
 const toLines = (text) => String(text).split('\n').map((l) => l.trim()).filter((l) => /[\p{L}\p{N}]/u.test(l));
 
@@ -99,14 +100,15 @@ async function synthesize(project, text, voiceId) {
 const voiceClip = (media, start, dur, auto) => ({ id: uid(), track: 'voice', type: 'audio', mediaId: media.id, start, dur, in: 0, speed: 1, volume: 1, muted: false, fadeIn: 0, fadeOut: 0, auto });
 
 // Đặt các đoạn giọng đã có vào hàng Giọng đọc, kèm phụ đề nếu chọn.
-function place(project, made, { at, preset, replace }) {
-  if (replace) project.clips = project.clips.filter((c) => !c.auto);
+export function place(project, made, { at, preset, replace, track = 'voice' }) {
+  // Chỉ thay giọng và phụ đề tự động cũ; hình, nhạc và các clip khác giữ nguyên dù có đánh dấu tự động.
+  if (replace) project.clips = project.clips.filter((c) => !(c.auto && (c.track === 'voice' || isSub(c.track))));
   const group = uid();
   let t = at;
   for (const { text, media } of made) {
     const dur = Math.max(0.1, snapFrame(media.duration));
-    const start = freeStart('voice', t, dur);
-    project.clips.push(voiceClip(media, start, dur, group));
+    const start = freeStart(track, t, dur);
+    project.clips.push({ ...voiceClip(media, start, dur, group), track });
     if (preset) {
       const lines = subtitles(text, media, start, dur, preset, group);
       // Chỗ đó đã có phụ đề khác thì phụ đề của giọng sang hàng còn trống.
@@ -225,7 +227,7 @@ $('#draftAdd').onclick = () => busy($('#draftAdd'), 'Đang thêm…', async () =
   if (state.project !== project) return;
   if (!project.media.some((m) => m.id === media.id)) project.media.push(media);
   place(project, [{ text, media }], {
-    at: $('#voiceStart').value === 'playhead' ? state.time : 0,
+    at: { playhead: state.time, end: trackEnd('voice') }[$('#voiceStart').value] ?? 0,
     preset: $('#addSubs').checked ? subStyle() : null,
     replace: $('#replaceVoice').checked,
   });
@@ -273,3 +275,85 @@ on('speakText', ({ clip, button }) => busy(button, 'Đang tạo giọng…', asy
   emit('media');
   toast(track ? 'Đã tạo giọng đọc cho chữ này' : 'Các hàng âm thanh đã kín nên giọng được xếp sang chỗ trống gần nhất');
 }));
+
+// Đọc cả loạt phụ đề đang chọn: gom thành câu cho giọng tự nhiên, tạo giọng vừa khung thời gian của câu rồi
+// chỉnh lại mốc từng dòng phụ đề theo giọng. Chữ, kiểu chữ và thứ tự giữ nguyên; hình không bị dời.
+on('speakSubs', async ({ clips }) => {
+  if (speakJob.label) return toast('Đang tạo giọng, vui lòng đợi…');
+  const setLabel = (t) => { speakJob.label = t; speakShow(); };
+  setLabel('Đang tạo giọng…');
+  try {
+  const project = state.project;
+  const chosen = clips.filter((c) => c.type === 'text' && /[\p{L}\p{N}]/u.test(c.text));
+  if (!chosen.length) throw new Error('Chưa chọn phụ đề nào có chữ');
+  // Chữ nhấn từ khóa và tiêu đề nằm ở hàng khác, chỉ đọc hàng phụ đề chính (hàng có nhiều dòng nhất).
+  const count = {};
+  for (const c of chosen) count[c.track] = (count[c.track] || 0) + 1;
+  const row = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+  const subs = chosen.filter((c) => c.track === row).sort((a, b) => a.start - b.start);
+  pause();
+  if (!$('#voiceSelect').options.length) await (await import('./panels.js')).loadVoices();
+  const voiceId = $('#voiceSelect').value;
+  if (!voiceId) throw new Error('Hãy chọn giọng ở tab Giọng nói trước');
+
+  // Cả loạt phụ đề đọc MỘT lần liền mạch; phụ đề và hình chạy theo giọng đó.
+  const full = subs.map((c) => splitWords(c.text).join(' ')).join(' ');
+  const T0 = subs[0].start;
+  const oldStarts = subs.map((c) => c.start);
+  const oldEnd = end(subs.at(-1));
+  setLabel('Đang tạo giọng liền mạch…');
+  const draft = await api('/api/narrate', { method: 'POST', json: { text: full, voiceId, speed: voiceSpeed() } });
+  if (state.project !== project) return;
+  const media = await api(`/api/projects/${project.id}/narrate/${draft.id}`, { method: 'POST' });
+  if (!project.media.some((m) => m.id === media.id)) project.media.push(media);
+  if (state.project !== project) return;
+
+  const dur = Math.max(0.1, snapFrame(media.duration));
+  // Giọng đọc cũ nằm trong đoạn này (lần tạo trước) bị thay bằng giọng mới, tránh hai giọng chồng nhau.
+  const isVoice = (c) => c.type === 'audio' && project.media.find((m) => m.id === c.mediaId)?.voice;
+  project.clips = project.clips.filter((c) => !(isVoice(c) && c.start < oldEnd - 1e-3 && end(c) > T0 + 1e-3));
+  const free = (track) => !project.clips.some((c) => c.track === track && c.start < T0 + dur - 1e-3 && end(c) > T0 + 1e-3);
+  const track = ['voice', 'sound', 'music'].find(free) || 'voice';
+  project.clips.push({ ...voiceClip(media, track === 'voice' ? freeStart('voice', T0, dur) : T0, dur), track });
+
+  // Mỗi dòng phụ đề bắt đầu đúng lúc giọng đọc tới chữ đầu của nó và kéo liền tới dòng sau.
+  const total = splitWords(full).length;
+  const times = media.words?.length === total ? media.words : estimateWords(full, 0, dur);
+  const newStarts = [];
+  let at = 0;
+  subs.forEach((c, k) => {
+    const n = splitWords(c.text).length;
+    const from = k ? times[at][0] : 0;
+    const next = k + 1 < subs.length ? times[at + n][0] : dur;
+    c.start = snapFrame(T0 + from);
+    c.dur = Math.max(0.1, snapFrame(T0 + next - c.start));
+    c.words = times.slice(at, at + n).map(([a, b]) => [a - from, b - from]);
+    c.wordOffset = 0;
+    newStarts.push(c.start);
+    at += n;
+  });
+
+  // Hình chính chạy theo giọng mới: mỗi cảnh kín đúng khoảng lời của nó, không hở, không giật.
+  const mains = project.clips.filter((c) => c.track === 'main' && ['video', 'image'].includes(c.type)).sort((a, b) => a.start - b.start);
+  if (mains.length) {
+    const edges = mains.map((m, i) => {
+      if (i === 0) return 0;
+      const k = oldStarts.findIndex((t) => t >= m.start - 1e-3);
+      return k < 0 ? null : newStarts[k];
+    });
+    let t = 0;
+    mains.forEach((m, i) => {
+      const nextEdge = i + 1 < mains.length ? edges[i + 1] : snapFrame(T0 + dur + 0.3);
+      if (nextEdge == null) return;
+      const window = Math.max(0.5, snapFrame(nextEdge - t));
+      const source = project.media.find((x) => x.id === m.mediaId);
+      Object.assign(m, fitScene({ in: m.in || 0, dur: m.dur * (m.speed || 1) }, source, window), { start: t });
+      t = snapFrame(t + window);
+    });
+  }
+  commit();
+  emit('media');
+  toast(`Đã tạo giọng liền mạch cho ${subs.length} dòng phụ đề; phụ đề và hình đã chạy theo giọng`);
+  } catch (e) { toast(e.message, true); }
+  finally { setLabel(''); }
+});
