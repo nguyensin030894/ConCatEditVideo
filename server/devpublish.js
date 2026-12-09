@@ -64,7 +64,7 @@ export async function publish(note) {
   const raised = published && pkg.version.localeCompare(published, undefined, { numeric: true }) > 0;
   if (!raised) pkg.version = bumpVersion(pkg.version);
   const typed = String(note || '').trim();
-  const tag = /^vd+(.d+)*: /;
+    const tag = /^v\d+(\.\d+)*: /;
   const line = (typed || (raised && pkg.releaseNotes?.[0]) || `Cập nhật v${pkg.version}`).replace(tag, '');
   if (typed || !raised) pkg.releaseNotes = [`v${pkg.version}: ${line}`, ...(pkg.releaseNotes || [])].slice(0, 80);
   writePackage(pkg);

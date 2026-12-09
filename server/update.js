@@ -78,7 +78,7 @@ export const forgetRemote = () => { remoteCache.at = 0; };
 // đóng): nếu có bản mới thì giao diện tự cập nhật ngay, không cần người dùng bấm nút.
 let firstStatusCall = true;
 
-const NOTE = /^v(d+(?:.d+)*): ([sS]*)$/;
+const NOTE = /^v(\d+(?:\.\d+)*): ([\s\S]*)$/;
 // Gom các ghi chú có gắn số bản ("v1.35.0: ...") thành từng phiên bản mới hơn bản đang chạy, mới nhất trước.
 function historyOf(notes, from, to) {
   const map = new Map();
