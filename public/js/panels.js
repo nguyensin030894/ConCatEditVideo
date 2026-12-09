@@ -6,6 +6,7 @@ import './speech.js';
 import { voiceSpeed, setVoiceSpeed } from './speed.js';
 import { checkAi, showAi, onConnect } from './aipicker.js';
 import { mountPost } from './postbox.js';
+import { channelPicker, pickedChannels, channelsReady } from './tiktok.js';
 
 const dialog = $('#dialog');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -578,8 +579,18 @@ $('#openExport').onclick = () => {
     <select id="exRes"><option value="1080">1080p (nét nhất)</option><option value="720">720p (nhẹ, nhanh)</option></select>
     <progress id="exBar" max="100" value="0" hidden></progress><p id="exState" class="muted"></p>
     <div class="end"><button id="exFolder">📂 Mở thư mục</button><button id="exCancel" class="danger" hidden>Hủy</button><button data-close>Đóng</button><button id="exStart" class="primary">Bắt đầu xuất</button></div>
-    <div id="exPost" class="box"></div>`);
+    <label class="check"><input type="checkbox" id="exAuto"> 📤 Tự động đăng lên kênh sau khi xuất (không tick thì chỉ lưu vào thư mục)</label>
+    <div id="exAutoBox" hidden>
+      <div id="exPost" class="box"></div>
+      <div class="box"><h3>Chọn kênh đăng</h3><div id="exChannels"></div></div>
+    </div>`);
   mountPost(d('#exPost'));
+  d('#exChannels').append(channelPicker());
+  channelsReady();
+  d('#exAuto').checked = localStorage.getItem('exAutoPost') === '1';
+  const showAuto = () => { d('#exAutoBox').hidden = !d('#exAuto').checked; localStorage.setItem('exAutoPost', d('#exAuto').checked ? '1' : '0'); };
+  d('#exAuto').onchange = showAuto;
+  showAuto();
   d('#exStart').disabled = exporting;
   d('#exCancel').hidden = !exporting;
   d('#exFolder').onclick = () => api('/api/open-exports', { method: 'POST' }).catch((e) => toast(e.message, true));
@@ -591,7 +602,16 @@ $('#openExport').onclick = () => {
       await save();
       const height = Number(d('#exRes').value);
       const text = await uploadTextFrames((p) => { if (d('#exState')) d('#exState').textContent = `Đang vẽ chữ… ${p}%`; });
-      await api(`/api/projects/${state.project.id}/export`, { method: 'POST', json: { height, text } });
+      const json = { height, text };
+      if (d('#exAuto').checked) {
+        const channels = pickedChannels();
+        if (!channels.length) throw new Error('Hãy tick ít nhất một kênh để đăng, hoặc bỏ tick "Tự động đăng"');
+        const p = state.project.post;
+        const caption = p ? [p.titles?.[0], p.description, p.hashtags].map((x) => String(x || '').trim()).filter(Boolean).join(String.fromCharCode(10, 10)) : '';
+        if (!caption && !confirm('Chưa có tiêu đề, mô tả, hashtag (bấm "Gợi ý" ở trên). Vẫn đăng không kèm mô tả?')) { d('#exStart').disabled = false; d('#exState').textContent = ''; return; }
+        Object.assign(json, { publish: channels, caption });
+      }
+      await api(`/api/projects/${state.project.id}/export`, { method: 'POST', json });
       exporting = true;
       if (d('#exCancel')) d('#exCancel').hidden = false;
     } catch (e) {

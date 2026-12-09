@@ -162,7 +162,7 @@ route('POST', '/api/projects/:id/export', async (req, res, [id]) => {
       tell({ state: 'done', ...r });
       // Đã chọn kênh đăng thì tự mở trình duyệt đăng video vừa xuất lên các kênh đó (TikTok, Facebook Reels).
       if (Array.isArray(options.publish) && options.publish.length) {
-        try { tiktok.post(r.name, publish.captionOf(auto.load(id) || {}), options.publish, notify); }
+        try { tiktok.post(r.name, typeof options.caption === 'string' && options.caption.trim() ? options.caption : (() => { try { return publish.captionOf(auto.load(id) || {}); } catch { return ''; } })(), options.publish, notify); }
         catch (e) { notify({ type: 'publish', projectId: id, platform: '', state: 'manual', message: e.message }); }
       }
     })

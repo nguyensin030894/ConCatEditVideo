@@ -1,6 +1,6 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.44.1",
+  "version": "1.44.2",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
     "v1.42.13: Khi phần mềm chạy ngầm đã tắt, thay vì báo \"Failed to fetch\" thì hiện hướng dẫn tiếng Việt: đóng cửa sổ rồi mở lại",
