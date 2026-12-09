@@ -1,8 +1,9 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.44.3",
+  "version": "1.44.4",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "v1.44.4: Video Agent: chọn video đã xong thì khung xem trước và timeline chuyển sang video đó (mỗi video một dự án riêng)",
     "v1.44.3: Sửa lỗi hộp cập nhật hiện ghi chú của bản cũ (v1.42.13) thay vì ghi chú bản mới",
     "v1.44.2: Hộp thoại Xuất video có ô tự động đăng lên kênh: chọn kênh, viết tiêu đề, mô tả, hashtag (có nút gợi ý); không tick thì chỉ lưu vào thư mục",
     "v1.44.1: Bước 5 của Video AI có nút xuất và đăng lên các kênh đã chọn",

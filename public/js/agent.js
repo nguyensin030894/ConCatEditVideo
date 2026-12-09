@@ -1,6 +1,6 @@
 // Trang "Video Agent": chọn hoặc nhập chủ đề (kèm mô tả, kiến thức dự án) rồi AI viết kịch bản, tự thiết kế phong cách riêng
 // cho video, tạo giọng và dựng file mp4 dọc 9:16. Máy chủ làm việc nặng (server/agent.js); trang này nhập liệu và hiện tiến độ.
-import { $, api, busy, toast, on, state, addMediaClip } from './core.js';
+import { $, api, busy, toast, on, state, addMediaClip, hooks } from './core.js';
 import { putMedia } from './panels.js';
 import { openTikTok } from './tiktok.js';
 import { pause } from './preview.js';
@@ -68,6 +68,7 @@ function renderAll() {
 async function open(id) {
   job = await api(`/api/agent/jobs/${id}`);
   renderAll();
+  showInEditor(job).catch((e) => toast(e.message, true));
 }
 
 async function refresh() {
@@ -233,7 +234,7 @@ function jobView() {
   if (j.output) {
     out.push(h('div', { className: 'auCard' }, h('h3', { textContent: '✓ Video đã xong' }),
       h('video', { src: `/api/agent/exports/${encodeURIComponent(j.output)}`, controls: true, className: 'agVideo' }),
-      h('div', { className: 'row' }, h('button', { className: 'primary', textContent: '🎞 Đưa vào timeline', title: 'Thêm video này vào dự án đang mở để cắt ghép, thêm nhạc, chữ rồi xuất', onclick: (e) => busy(e.target, 'Đang thêm…', () => toTimeline(j.output)).catch((x) => toast(x.message, true)) }), h('button', { textContent: '📤 Đăng bài', title: 'Tự mở trình duyệt và đăng video này lên kênh TikTok, Facebook Reels bạn chọn', onclick: () => openTikTok({ name: j.output, caption: j.topic }) }), h('button', { textContent: '📂 Mở thư mục exports', onclick: () => api('/api/open-exports', { method: 'POST' }).catch((e) => toast(e.message, true)) }), h('span', { className: 'muted', textContent: j.output }))));
+      h('div', { className: 'row' }, h('button', { className: 'primary', textContent: '🎞 Đưa vào timeline', title: 'Thêm video này vào dự án đang mở để cắt ghép, thêm nhạc, chữ rồi xuất', onclick: (e) => busy(e.target, 'Đang thêm…', () => showInEditor(j).then(() => toast('Video đã nằm trong timeline của dự án này'))).catch((x) => toast(x.message, true)) }), h('button', { textContent: '📤 Đăng bài', title: 'Tự mở trình duyệt và đăng video này lên kênh TikTok, Facebook Reels bạn chọn', onclick: () => openTikTok({ name: j.output, caption: j.topic }) }), h('button', { textContent: '📂 Mở thư mục exports', onclick: () => api('/api/open-exports', { method: 'POST' }).catch((e) => toast(e.message, true)) }), h('span', { className: 'muted', textContent: j.output }))));
   }
   if (j.hasSheet) out.push(h('details', { className: 'auCard', open: !j.output }, h('summary', { textContent: 'Xem trước các cảnh' }), h('img', { className: 'agSheet', src: `/api/agent/jobs/${j.id}/file/sheet?t=${j.updatedAt}`, alt: '' })));
   return out;
@@ -258,7 +259,29 @@ function controls(j) {
   return h('div', { className: 'agControls' }, ...row);
 }
 
-/* Đưa file mp4 đã dựng vào dự án đang mở ở trình dựng để chỉnh tiếp trên timeline. */
+/* Mỗi video Agent có một dự án riêng trong trình dựng: chọn video thì xem trước và timeline chuyển theo video đó. */
+const projectMap = () => { try { return JSON.parse(localStorage.getItem('agProjects') || '{}'); } catch { return {}; } };
+async function projectOf(j) {
+  const map = projectMap();
+  const all = await api('/api/projects');
+  let id = all.some((p) => p.id === map[j.id]) ? map[j.id] : '';
+  if (!id) {
+    id = (await api('/api/projects', { method: 'POST', json: { name: `Agent: ${j.topic}`.slice(0, 60), ratio: '9:16' } })).id;
+    localStorage.setItem('agProjects', JSON.stringify({ ...map, [j.id]: id }));
+  }
+  return id;
+}
+
+// Mở dự án của video này; dự án còn trống thì đưa video đã dựng vào timeline.
+async function showInEditor(j, add) {
+  if (!j.output) return;
+  const id = await projectOf(j);
+  if (state.project?.id !== id) await hooks.openProject(id);
+  else await hooks.refreshProjects?.();
+  if (add || !state.project.clips.length) await toTimeline(j.output);
+}
+
+/* Đưa file mp4 đã dựng vào dự án đang mở của video này để chỉnh tiếp trên timeline. */
 async function toTimeline(name) {
   if (!state.project) throw new Error('Chưa có dự án nào đang mở');
   const projectId = state.project.id;
@@ -294,6 +317,8 @@ on('agent', (e) => {
   const i = jobs.findIndex((j) => j.id === e.job.id);
   const summary = { ...e.job, scenes: undefined, log: undefined };
   if (i >= 0) jobs[i] = summary; else jobs.unshift(summary);
+  const wasDone = job?.id === e.job.id && !!job.output;
   if (job?.id === e.job.id) job = e.job;
+  if (job?.id === e.job.id && job.output && !wasDone && !page.hidden) showInEditor(job).catch((x) => toast(x.message, true));
   if (!page.hidden && info) { renderList(); if (job?.id === e.job.id) main.replaceChildren(...jobView()); }
 });
