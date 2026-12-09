@@ -1,8 +1,9 @@
 {
   "name": "con-cat-edit-video",
-  "version": "1.42.12",
+  "version": "1.44.1",
   "repo": "nguyensin030894/ConCatEditVideo",
   "releaseNotes": [
+    "v1.42.13: Khi phần mềm chạy ngầm đã tắt, thay vì báo \"Failed to fetch\" thì hiện hướng dẫn tiếng Việt: đóng cửa sổ rồi mở lại",
     "v1.42.12: Sửa lỗi \"Không mở được cài đặt tạo video của Flow\" khi Flow đang mở khung Tác nhân ở bên phải: phần mềm tự đóng khung và tắt Tác nhân",
     "v1.42.11: Làm hàng loạt thì mọi video theo đúng nhân vật chính, kiểu video và tốc độ đọc đã chọn ở bước 1; nhân vật vừa chọn thành mặc định cho video mới",
     "v1.42.10: Chuyển động ảnh, phụ đề, hiệu ứng âm thanh, chuyển cảnh và nhạc nền chọn ngay ở bước 1 Thiết lập video",

@@ -45,6 +45,8 @@
     <span id="devVersion" class="muted" title="Bản đang có trên GitHub" hidden></span>
     <button id="update" title="Phiên bản">v…</button>
     <button id="openAuto" title="AI làm cả video theo chủ đề kênh: kịch bản, giọng, ảnh, dựng">🎬 Video AI theo chủ đề</button>
+    <button id="openAgent" title="Nhập hoặc chọn chủ đề, AI viết kịch bản, tự thiết kế phong cách riêng và dựng video">🤖 Video Agent</button>
+    <button id="openTikTok" title="Tự mở trình duyệt và đăng video lên một hoặc nhiều kênh TikTok, Facebook Reels">📤 Đăng bài</button>
     <button id="openProducts" title="Sản phẩm TikTok Shop và video review">🔥 Sản phẩm</button>
     <button id="openSettings">⚙ Cài đặt</button>
     <button id="openExport" class="primary">⬆ Xuất video</button>
@@ -82,6 +84,20 @@
     </div>
     <div class="prNote muted">ChoCode không trả về giá, hoa hồng, lượt bán hay doanh thu. “Hot” ở đây xếp theo lượt xem video review; hoa hồng bạn tự ghi vào từng sản phẩm. <span id="prStatus"></span></div>
     <div class="prBody"><div id="prList"></div><div id="prDetail"></div></div>
+  </div>
+
+  <div id="agentPage" hidden>
+    <div class="row agBar">
+      <b>🤖 Video Agent</b>
+      <span class="muted">Chọn chủ đề → AI viết kịch bản và thiết kế phong cách riêng → giọng đọc → video dọc 9:16</span>
+      <span class="grow"></span>
+      <span id="agSetup" class="row"></span>
+      <button id="agClose">✕ Đóng</button>
+    </div>
+    <div class="agBody">
+      <aside id="agList"></aside>
+      <div id="agMain"></div>
+    </div>
   </div>
 
   <div id="autoPage" hidden>
@@ -283,6 +299,7 @@
   </footer>
 
   <dialog id="dialog"></dialog>
+  <dialog id="ttDialog"></dialog>
   <dialog id="updateDialog">
     <h2 id="updateTitle">Đang cập nhật</h2>
     <ul id="updateNotes"></ul>

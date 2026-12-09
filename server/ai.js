@@ -632,3 +632,6 @@ function splitLong(scenes, maxScene, wordsPerSecond) {
     }));
   });
 }
+
+// Cho các module khác (Video Agent) hỏi AI đã chọn trong Cài đặt.
+export const askAI = writer;

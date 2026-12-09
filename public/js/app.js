@@ -10,6 +10,8 @@ import './musicpanel.js';
 import './aivideo.js';
 import './products.js';
 import './autovideo.js';
+import './agent.js';
+import './tiktok.js';
 import './voicebanner.js';
 import './lightbox.js';
 import './accounts.js';
@@ -129,7 +131,7 @@ $('#remove').onclick = () => removeClip($('#ripple').checked);
 addEventListener('keydown', (e) => {
   if (!state.project || $('#dialog').open || !$('#productPage').hidden) return;
   const t = e.target;
-  if (t.closest?.('#autoPage')) return; // đang thao tác trong trang Video AI (phím cách còn dùng để bấm nút)
+  if (t.closest?.('#autoPage, #agentPage')) return; // đang thao tác trong trang Video AI (phím cách còn dùng để bấm nút)
   if (t.matches('textarea, select, input:not([type=range]):not([type=checkbox])')) return;
   const key = e.key.toLowerCase();
   const ctrl = e.ctrlKey || e.metaKey;
@@ -159,6 +161,7 @@ events.onmessage = (m) => {
   if (e.type === 'media' && state.project?.id === e.projectId) putMedia(e.media);
   if (e.type === 'export') e.tag === 'ai' ? emit('aiExport', e) : e.tag === 'auto' ? emit('autoExport', e) : exportEvent(e);
   if (e.type === 'auto') emit('auto', e);
+  if (e.type === 'agent') emit('agent', e);
   if (e.type === 'narrate') emit('narrate', e);
   if (e.type === 'script') emit('script', e);
   if (e.type === 'voicesetup') emit('voicesetup', e);

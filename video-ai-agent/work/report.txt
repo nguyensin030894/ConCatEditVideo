@@ -1,0 +1,69 @@
+OK  scene 0.0 score 1.00
+    wanted: AI giờ không chỉ trả lời, mà còn tự làm việc cho bạn?
+    heard : AI giờ không chỉ trả lời mà còn tự làm việc cho bạn.
+OK  scene 0.1 score 1.00
+    wanted: Đúng vậy! Giải thích nhanh trong một phút.
+    heard : Đúng vậy, giải thích nhanh trong một phút.
+OK  scene 1.0 score 1.00
+    wanted: Đầu tiên, trợ lý AI Agent khác chatbot chỗ nào?
+    heard : Đầu tiên, trợ lý AI, agent khác chatbot chỗ nào?
+OK  scene 1.1 score 1.00
+    wanted: chatbot thì bạn hỏi gì, nó đáp nấy,
+    heard : Chatbot thì bạn hỏi gì? Nó đáp nấy.
+OK  scene 1.2 score 1.00
+    wanted: còn Agent nhận mục tiêu, rồi tự làm từng bước.
+    heard : còn Agent nhận mục tiêu, rồi tự làm từng bước.
+OK  scene 2.0 score 0.91
+    wanted: Vậy nó tự làm kiểu gì? Nó chạy một vòng lặp:
+    heard : Vậy nó tự làm kiểu gì? Nó chạy một vòng lập.
+OK  scene 2.1 score 1.00
+    wanted: hiểu mục tiêu, lên kế hoạch, dùng công cụ,
+    heard : hiểu mục tiêu lên kế hoạch dùng công cụ.
+OK  scene 2.2 score 1.00
+    wanted: rồi kiểm tra, chưa ổn thì làm lại.
+    heard : Rồi kiểm tra, chưa ổn thì làm lại.
+OK  scene 3.0 score 1.00
+    wanted: Muốn chạy được vòng đó, nó cần năm món:
+    heard : Muốn chạy được vòng đó, nó cần 5 món.
+OK  scene 3.1 score 1.00
+    wanted: bộ não là model AI, bối cảnh để hiểu bạn là ai,
+    heard : Bộ não là Model AI, bối cảnh để hiểu bạn là ai.
+OK  scene 3.2 score 1.00
+    wanted: công việc cần phải làm, quy tắc để không đi lạc,
+    heard : Công việc cần phải làm, quy tắc để không đi lạc.
+OK  scene 3.3 score 1.00
+    wanted: và công cụ để ra tay.
+    heard : và công cụ để ra tay.
+OK  scene 4.0 score 0.92
+    wanted: Nghe hơi trừu tượng? Thử ví dụ hẹn lịch với khách nhé:
+    heard : Nghe hơi chiều tượng, thử ví dụ hẹn lịch với khách nhé.
+OK  scene 4.1 score 1.00
+    wanted: nó đọc email khách gửi, tra lịch xem còn trống lúc nào,
+    heard : nó đọc email khách gửi, tra lịch xem còn trống lúc nào.
+OK  scene 4.2 score 1.00
+    wanted: soạn sẵn thư trả lời, và bạn duyệt rồi mới gửi.
+    heard : Soạn sẵn thư trả lời và bạn duyệt rồi mới gửi.
+OK  scene 5.0 score 1.00
+    wanted: Ngoài hẹn lịch, nó còn làm được gì nữa? Rất nhiều nhé:
+    heard : Ngoài hẹn lịch, nó còn làm được gì nữa? Rất nhiều nhé!
+OK  scene 5.1 score 1.00
+    wanted: tóm tắt tài liệu và cuộc họp, chăm sóc khách hàng,
+    heard : tóm tắt tài liệu và cuộc họp chăm sóc khách hàng.
+OK  scene 5.2 score 0.93
+    wanted: nhập liệu rồi nhắc bạn việc cần làm, thậm chí viết và sửa code.
+    heard : Nhiệm liệu rồi nhắc bạn việc cần làm, thậm chí viết và sửa code.
+OK  scene 6.0 score 1.00
+    wanted: Ngon vậy có rủi ro không? Có chứ:
+    heard : Ngon vậy có rủi ro không? Có chứ.
+OK  scene 6.1 score 1.00
+    wanted: trợ lý này vẫn có thể làm sai, nên chỉ cấp quyền vừa đủ,
+    heard : Trợ lý này vẫn có thể làm sai nên chỉ cấp quyền vừa đủ.
+OK  scene 6.2 score 1.00
+    wanted: còn việc quan trọng thì con người phải duyệt.
+    heard : Còn việc quan trọng thì con người phải duyệt.
+OK  scene 7.0 score 1.00
+    wanted: Tóm lại, chatbot thì trả lời, còn Agent thì hành động. Muốn thử?
+    heard : Tóm lại, chatbot thì trả lời, còn agent thì hành động. Muốn thử?
+OK  scene 7.1 score 1.00
+    wanted: Hãy chọn một việc bạn lặp lại mỗi ngày, rồi giao cho nó!
+    heard : Hãy chọn một việc bạn lặp lại mỗi ngày rồi giao cho nó.

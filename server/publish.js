@@ -34,7 +34,7 @@ async function launch() {
 }
 
 // Nội dung bài đăng: tiêu đề, mô tả, hashtag do AI viết ở bước 2 (đã sửa tay thì lấy bản sửa).
-function captionOf(job) {
+export function captionOf(job) {
   const p = job.post || {};
   const tags = (p.hashtags || []).join(' ');
   return [p.title || job.title || '', p.description || '', tags].map((x) => String(x).trim()).filter(Boolean).join('\n\n').slice(0, 2000);

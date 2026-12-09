@@ -1,0 +1,133 @@
+{
+ "output": "AI-Agent-Khung-chat-9x16",
+ "scenes": [
+  {
+   "tag": "REVIEW NHANH",
+   "title": "AI không chỉ trả lời, mà còn làm?",
+   "bg": "ink",
+   "art": "ai",
+   "parts": [
+    "AI giờ không chỉ trả lời, mà còn tự làm việc cho bạn? Đúng vậy! Giải thích nhanh trong một phút."
+   ]
+  },
+  {
+   "tag": "#1 · LÀ GÌ?",
+   "title": "AI Agent khác chatbot chỗ nào?",
+   "bg": "orange",
+   "art": "chat",
+   "cards": [
+    "Chatbot: hỏi gì đáp nấy",
+    "Agent: nhận mục tiêu rồi tự làm"
+   ],
+   "parts": [
+    "Đầu tiên, trợ lý AI Agent khác chatbot chỗ nào?",
+    "chatbot thì bạn hỏi gì, nó đáp nấy,",
+    "còn Agent nhận mục tiêu, rồi tự làm từng bước."
+   ]
+  },
+  {
+   "tag": "#2 · CÁCH CHẠY",
+   "title": "Một vòng lặp 4 bước",
+   "bg": "blue",
+   "art": "pipeline",
+   "cards": [
+    "Hiểu mục tiêu",
+    "Lên kế hoạch",
+    "Dùng công cụ",
+    "Kiểm tra, chưa ổn thì làm lại"
+   ],
+   "parts": [
+    "Vậy nó tự làm kiểu gì? Nó chạy một vòng lặp:",
+    "hiểu mục tiêu,",
+    "lên kế hoạch,",
+    "dùng công cụ,",
+    "rồi kiểm tra, chưa ổn thì làm lại."
+   ]
+  },
+  {
+   "tag": "#3 · CẤU TẠO",
+   "title": "5 món làm nên một Agent",
+   "bg": "plum",
+   "art": "robot",
+   "cards": [
+    "Bộ não: model AI",
+    "Bối cảnh: hiểu bạn là ai",
+    "Công việc: cần làm gì",
+    "Quy tắc: không đi lạc",
+    "Công cụ: để ra tay"
+   ],
+   "parts": [
+    "Muốn chạy được vòng đó, nó cần năm món:",
+    "bộ não là model AI,",
+    "bối cảnh để hiểu bạn là ai,",
+    "công việc cần phải làm,",
+    "quy tắc để không đi lạc,",
+    "và công cụ để ra tay."
+   ]
+  },
+  {
+   "tag": "#4 · VÍ DỤ",
+   "title": "Nhờ Agent hẹn lịch với khách",
+   "bg": "teal",
+   "art": "daily",
+   "cards": [
+    "Đọc email khách gửi",
+    "Tra lịch còn trống",
+    "Soạn thư trả lời",
+    "Bạn duyệt rồi mới gửi"
+   ],
+   "parts": [
+    "Nghe hơi trừu tượng? Thử ví dụ hẹn lịch với khách nhé:",
+    "nó đọc email khách gửi,",
+    "tra lịch xem còn trống lúc nào,",
+    "soạn sẵn thư trả lời,",
+    "và bạn duyệt rồi mới gửi."
+   ]
+  },
+  {
+   "tag": "#5 · ỨNG DỤNG",
+   "title": "Agent làm được những việc gì?",
+   "bg": "blue",
+   "art": "crm",
+   "cards": [
+    "Tóm tắt tài liệu, cuộc họp",
+    "Chăm sóc khách hàng",
+    "Nhập liệu và nhắc việc",
+    "Viết và sửa code"
+   ],
+   "parts": [
+    "Ngoài hẹn lịch, nó còn làm được gì nữa? Rất nhiều nhé:",
+    "tóm tắt tài liệu và cuộc họp,",
+    "chăm sóc khách hàng,",
+    "nhập liệu rồi nhắc bạn việc cần làm,",
+    "thậm chí viết và sửa code."
+   ]
+  },
+  {
+   "tag": "#6 · LƯU Ý",
+   "title": "Ngon vậy có rủi ro không?",
+   "bg": "orange",
+   "art": "lock",
+   "cards": [
+    "Agent vẫn có thể làm sai",
+    "Chỉ cấp quyền vừa đủ",
+    "Việc quan trọng: người duyệt"
+   ],
+   "parts": [
+    "Ngon vậy có rủi ro không? Có chứ:",
+    "trợ lý này vẫn có thể làm sai,",
+    "nên chỉ cấp quyền vừa đủ,",
+    "còn việc quan trọng thì con người phải duyệt."
+   ]
+  },
+  {
+   "tag": "CHỐT LẠI",
+   "title": "Chatbot trả lời, Agent hành động!",
+   "bg": "ink",
+   "art": "finish",
+   "parts": [
+    "Tóm lại, chatbot thì trả lời, còn Agent thì hành động. Muốn thử? Hãy chọn một việc bạn lặp lại mỗi ngày, rồi giao cho nó!"
+   ]
+  }
+ ]
+}

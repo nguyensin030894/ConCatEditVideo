@@ -404,3 +404,53 @@ dialog .auChar { border: 1px solid var(--line); border-radius: 8px; padding: 8px
 .auFlowAcc { display: flex; flex-direction: column; gap: 6px; }
 .auAccRow { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .auAccRow .grow { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+
+/* Video Agent */
+/* Giống trang Video AI: chiếm cột trái, xem trước, bảng thuộc tính và timeline vẫn hiện (body.auOpen). */
+#agentPage { position: fixed; inset: 48px auto 322px 0; width: var(--auW); z-index: 8; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg); }
+#agentPage[hidden] { display: none; }
+.agBar { flex-wrap: wrap; }
+.agBody { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(250px, 24%, 340px) minmax(0, 1fr); gap: 10px; }
+#agList { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; align-content: start; }
+#agList > button { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+#agList > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#agList small { color: var(--muted); }
+#agMain { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+#agMain button.wide { padding: 12px; font-size: 15px; }
+.agChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.agChip.on { background: var(--accent); border-color: var(--accent); color: #04201d; font-weight: 600; }
+.agIdeas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.agIdeas > button { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; }
+.agIdeas > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.agIdeas small { color: var(--muted); }
+.agItem { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.agItem .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agSteps { display: flex; gap: 6px; flex-wrap: wrap; }
+.agSteps span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+.agSteps span.ok { background: #1f9d6b; border-color: #1f9d6b; color: #fff; }
+.agSteps span.run { border-color: var(--accent); color: var(--accent); animation: auPulse 1.2s ease-in-out infinite; }
+.agSteps span.err { border-color: #a8434f; color: #ff9aa5; }
+.agControls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.agFeedback { flex: 1 1 100%; }
+.agScene { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.agPair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px; }
+.agVideo { max-height: 45vh; max-width: 100%; align-self: center; border-radius: 8px; background: #000; }
+.agSheet { width: 100%; border-radius: 8px; }
+details.auCard > summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 900px) { .agBody { grid-template-columns: 1fr; } #agList { max-height: 120px; flex-direction: row; overflow-x: auto; } }
+
+/* Đăng TikTok */
+#ttDialog { width: min(680px, 94vw); overflow-y: auto; }
+.ttChannel { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ttChannel .grow { flex: 1; min-width: 0; }
+.ttOk { color: #4ad6a3; }
+.ttWarn { color: #ffcf6b; }
+.ttItem { padding: 3px 0; }
+.ttItem.done { color: #4ad6a3; }
+.ttItem.error { color: #ff9aa5; }
+.ttItem.login { color: #ffcf6b; }
+.ttGroup { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.ttGroup + .ttGroup { border-top: 1px solid var(--line); }
+.ttBox { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.ttPicker .ttProgress { margin-top: 6px; }
+.ttPicker .row { flex-wrap: wrap; }

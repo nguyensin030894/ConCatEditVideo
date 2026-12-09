@@ -207,6 +207,9 @@ export async function api(url, { method = 'GET', json, body, raw } = {}) {
     body: payload,
     // Yêu cầu nhỏ vẫn được gửi xong dù cửa sổ vừa đóng (giới hạn 64 KB).
     keepalive: typeof payload === 'string' && payload.length < 15000,
+  }).catch(() => {
+    // fetch chỉ hỏng khi không tới được máy chủ chạy ngầm; câu gốc "Failed to fetch" người dùng không hiểu.
+    throw new Error('Không kết nối được với phần mềm đang chạy ngầm. Đóng cửa sổ này, mở lại Con Cat Edit Video rồi thử lại.');
   });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Lỗi ${res.status}`);
   return raw ? res.blob() : res.json();

@@ -7,6 +7,7 @@ import { subStyle, editProjectStyle } from './substyle.js';
 import { MOTIONS } from './motion.js';
 import { loadVoices, SAMPLE } from './panels.js';
 import { h, editTheme, editStyle, transitionOptions } from './autotheme.js';
+import { channelPicker, pickedChannels, postNow as postToChannels, channelsReady } from './tiktok.js';
 
 const page = $('#autoPage');
 const main = $('#auMain');
@@ -742,12 +743,13 @@ function buildCard() {
   edit.onclick = () => closePage();
   const exportButton = h('button', { className: 'primary', textContent: '⬆ Xuất video ngay', disabled: !job.built || !!exportState && !exportState.name && !exportState.error });
   exportButton.onclick = () => exportNow().catch((e) => setExport({ error: e.message }));
-  const chosen = new Set(publishTo());
-  const platformBox = (key, text) => h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: chosen.has(key), onchange() { this.checked ? chosen.add(key) : chosen.delete(key); localStorage.setItem('auPublish', JSON.stringify([...chosen])); } }), text);
-  const postNow = h('button', { textContent: '📤 Mở trang đăng', title: 'Mở trình duyệt, đưa video đã xuất lên và điền sẵn bài (bạn tự bấm Đăng)' });
-  postNow.onclick = () => busy(postNow, 'Đang mở…', async () => {
-    if (!chosen.size) return toast('Hãy tick Facebook Reels hoặc TikTok trước', true);
-    await api(`/api/auto/${job.projectId}/publish`, { method: 'POST', json: { name: exportState.name, platforms: [...chosen] } });
+  // Đã xuất rồi thì đăng luôn file đó; chưa xuất thì xuất xong sẽ tự đăng lên các kênh đã tick.
+  const exported = !!exportState?.name;
+  const postNow = h('button', { className: 'primary wide', textContent: exported ? '📤 Đăng lên các kênh đã chọn' : '📤 Xuất video và đăng lên các kênh đã chọn', disabled: !job.built || (!exported && !!exportState && !exportState.error), title: 'Tự mở trình duyệt, đưa video lên và bấm Đăng' });
+  postNow.onclick = () => busy(postNow, 'Đang bắt đầu…', async () => {
+    if (!pickedChannels().length) throw new Error('Hãy tick ít nhất một kênh để đăng');
+    if (exported) await postToChannels(exportState.name, postCaption());
+    else { await exportNow(); toast('Đang xuất video, xuất xong sẽ tự đăng lên các kênh đã chọn'); }
   }).catch((e) => toast(e.message, true));
   const bar = exportKind() === 'run' ? h('progress', { max: 100, value: exportState.percent || 0 }) : null;
   exportBar = bar;
@@ -756,11 +758,11 @@ function buildCard() {
     h('h3', {}, h('i', { className: job.built ? '' : 'wait', textContent: '5' }), 'Dựng và xuất'),
     ready ? null : h('small', { className: 'muted', textContent: job.kind === 'motion' ? 'Cần có video Flow cho mọi cảnh trước khi dựng.' : 'Cần có giọng và ảnh cho mọi cảnh trước khi dựng.' }),
     h('div', { className: 'row' }, build, edit, exportButton),
-    h('div', { className: 'row' }, h('small', { className: 'muted', textContent: 'Đăng lên:' }), platformBox('facebook', 'Facebook Reels'), platformBox('tiktok', 'TikTok')),
+    h('div', { className: 'ttBox' }, h('b', { textContent: 'Đăng lên (tick một hoặc nhiều kênh)' }), channelPicker(), postNow),
     bar, exportText,
     exportState?.error && h('span', { className: 'auErr', textContent: exportState.error }),
     exportState?.name && h('p', { className: 'auLinks' }, '✅ Đã xuất: ', h('a', { href: `/exports/${exportState.name.split('/').map(encodeURIComponent).join('/')}`, target: '_blank', textContent: exportState.name }), ' ',
-      postNow, ' ', h('button', { textContent: '📂 Mở thư mục', onclick: () => api('/api/open-exports', { method: 'POST' }).catch((e) => toast(e.message, true)) })),
+      h('button', { textContent: '📂 Mở thư mục', onclick: () => api('/api/open-exports', { method: 'POST' }).catch((e) => toast(e.message, true)) })),
     null);
 }
 
@@ -886,7 +888,10 @@ async function assemble() {
 }
 
 // Nền tảng sẽ mở trang đăng sau khi xuất xong (nhớ lại giữa các lần mở).
-const publishTo = () => { try { return JSON.parse(localStorage.getItem('auPublish') || '[]'); } catch { return []; } };
+// Kênh đã tick sẽ được đăng ngay khi xuất xong. Nội dung bài lấy từ tiêu đề, mô tả, hashtag ở bước 4.
+const publishTo = () => pickedChannels();
+const postCaption = () => [job.post?.title, job.post?.description, (job.post?.hashtags || []).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(String.fromCharCode(10, 10)).slice(0, 2200);
+channelsReady();
 on('publish', (e) => toast(e.message, e.state === 'manual'));
 async function exportNow() {
   if (state.project?.id !== job.projectId) await hooks.openProject(job.projectId);

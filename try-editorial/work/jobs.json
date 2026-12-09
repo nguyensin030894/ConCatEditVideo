@@ -1,0 +1,79 @@
+{
+ "voice": "Hải Đăng",
+ "tempo": 1.12,
+ "takes": 4,
+ "asr_model": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+ "respell": {
+  "Vibe Coding": "vai cốt đing",
+  "Vibe Code": "vai cốt",
+  "AI Agent": "AI agent",
+  "bug": "lỗi"
+ },
+ "variants": {
+  "AI agent": [
+   "ây-ai agent",
+   "AI ây-gần"
+  ],
+  "Cowork": [
+   "co-work",
+   "cô-guốc"
+  ],
+  "MVP": [
+   "em-vi-pi"
+  ]
+ },
+ "same": {
+  "1": "một",
+  "2": "hai",
+  "3": "ba",
+  "4": "bốn",
+  "5": "năm",
+  "cloud": "claude",
+  "superbase": "supabase",
+  "verso": "vercel",
+  "dành": "rành",
+  "dấu": "giấu",
+  "coworks": "cowork"
+ },
+ "scenes": [
+  [
+   "AI giờ không chỉ trả lời, mà còn tự làm việc cho bạn?",
+   "Đúng vậy! Giải thích nhanh trong một phút."
+  ],
+  [
+   "Đầu tiên, trợ lý AI Agent khác chatbot chỗ nào?",
+   "chatbot thì bạn hỏi gì, nó đáp nấy,",
+   "còn Agent nhận mục tiêu, rồi tự làm từng bước."
+  ],
+  [
+   "Vậy nó tự làm kiểu gì? Nó chạy một vòng lặp:",
+   "hiểu mục tiêu, lên kế hoạch, dùng công cụ,",
+   "rồi kiểm tra, chưa ổn thì làm lại."
+  ],
+  [
+   "Muốn chạy được vòng đó, nó cần năm món:",
+   "bộ não là model AI, bối cảnh để hiểu bạn là ai,",
+   "công việc cần phải làm, quy tắc để không đi lạc,",
+   "và công cụ để ra tay."
+  ],
+  [
+   "Nghe hơi trừu tượng? Thử ví dụ hẹn lịch với khách nhé:",
+   "nó đọc email khách gửi, tra lịch xem còn trống lúc nào,",
+   "soạn sẵn thư trả lời, và bạn duyệt rồi mới gửi."
+  ],
+  [
+   "Ngoài hẹn lịch, nó còn làm được gì nữa? Rất nhiều nhé:",
+   "tóm tắt tài liệu và cuộc họp, chăm sóc khách hàng,",
+   "nhập liệu rồi nhắc bạn việc cần làm, thậm chí viết và sửa code."
+  ],
+  [
+   "Ngon vậy có rủi ro không? Có chứ:",
+   "trợ lý này vẫn có thể làm sai, nên chỉ cấp quyền vừa đủ,",
+   "còn việc quan trọng thì con người phải duyệt."
+  ],
+  [
+   "Tóm lại, chatbot thì trả lời, còn Agent thì hành động. Muốn thử?",
+   "Hãy chọn một việc bạn lặp lại mỗi ngày, rồi giao cho nó!"
+  ]
+ ]
+}

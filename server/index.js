@@ -25,6 +25,8 @@ import * as devpublish from './devpublish.js';
 import * as themes from './themes.js';
 import * as styles from './styles.js';
 import * as auto from './auto.js';
+import * as agent from './agent.js';
+import * as tiktok from './tiktok.js';
 import * as chatgpt from './chatgpt.js';
 import { openFolder } from './openfolder.js';
 import { searchYouTube } from './reference.js';
@@ -72,7 +74,7 @@ const notify = (event) => clients.forEach((res) => res.write(`data: ${JSON.strin
 function scheduleExit(delay = 6000) {
   clearTimeout(idleTimer);
   if (!APP_MODE || updating || clients.size) return;
-  idleTimer = setTimeout(() => (exportJob || isProcessing() || auto.running() ? scheduleExit(2000) : shutdown()), delay);
+  idleTimer = setTimeout(() => (exportJob || isProcessing() || auto.running() || agent.running() || tiktok.running() ? scheduleExit(2000) : shutdown()), delay);
 }
 
 async function shutdown() {
@@ -158,8 +160,11 @@ route('POST', '/api/projects/:id/export', async (req, res, [id]) => {
     .then((r) => {
       try { auto.afterExport(id, r.name); } catch { /* thiếu ảnh bìa hay ghi chú thì thôi */ }
       tell({ state: 'done', ...r });
-      // Bật "mở trang đăng" thì mở trình duyệt điền sẵn bài (không bấm Đăng).
-      if (Array.isArray(options.publish) && options.publish.length) publish.open(id, r.name, options.publish, notify).catch((e) => notify({ type: 'publish', projectId: id, platform: '', state: 'manual', message: e.message }));
+      // Đã chọn kênh đăng thì tự mở trình duyệt đăng video vừa xuất lên các kênh đó (TikTok, Facebook Reels).
+      if (Array.isArray(options.publish) && options.publish.length) {
+        try { tiktok.post(r.name, publish.captionOf(auto.load(id) || {}), options.publish, notify); }
+        catch (e) { notify({ type: 'publish', projectId: id, platform: '', state: 'manual', message: e.message }); }
+      }
     })
     .catch((e) => tell({ state: 'error', error: controller.signal.aborted ? 'Đã hủy xuất video' : e.message }))
     .finally(() => { exportJob = null; });
@@ -262,6 +267,35 @@ route('GET', '/api/auto/:id/thumbnail', (req, res, [id]) => serveFile(req, res, 
 route('POST', '/api/auto/:id/scene/:scene/image', (req, res, [id, scene], q) => auto.ownImage(id, scene, req, q.get('name') || 'anh.png', notify));
 route('DELETE', '/api/auto/run', () => { auto.cancel(); });
 route('DELETE', '/api/auto/:id/run', (req, res, [id]) => { auto.cancel(id); });
+/* Video Agent */
+route('GET', '/api/agent', () => agent.status());
+route('POST', '/api/agent/runtime', () => agent.installRuntime((step) => notify({ type: 'agent', step })));
+route('POST', '/api/agent/topics', async (req) => agent.topics(await jsonBody(req)));
+route('GET', '/api/agent/knowledge', () => agent.knowledgeList());
+route('POST', '/api/agent/knowledge', async (req) => agent.knowledgeSave(await jsonBody(req)));
+route('DELETE', '/api/agent/knowledge/:id', (req, res, [id]) => agent.knowledgeRemove(id));
+route('POST', '/api/agent/knowledge/:id/items', async (req, res, [id]) => agent.knowledgeAdd(id, await jsonBody(req, 3e6)));
+route('POST', '/api/agent/knowledge/:id/file', async (req, res, [id], q) => agent.knowledgeAdd(id, { type: 'file', title: q.get('name') || 'Tài liệu', text: (await body(req, 3e6)).toString('utf8') }));
+route('DELETE', '/api/agent/knowledge/:id/items/:item', (req, res, [id, item]) => agent.knowledgeDrop(id, item));
+route('GET', '/api/agent/jobs', () => agent.jobList());
+route('POST', '/api/agent/jobs', async (req) => { const j = agent.jobCreate(await jsonBody(req)); return agent.jobRun(j.id, 'script', notify); });
+route('GET', '/api/agent/jobs/:id', (req, res, [id]) => agent.jobGet(id));
+route('PUT', '/api/agent/jobs/:id', async (req, res, [id]) => agent.jobEdit(id, await jsonBody(req)));
+route('DELETE', '/api/agent/jobs/:id', (req, res, [id]) => agent.jobRemove(id));
+route('POST', '/api/agent/jobs/:id/run', async (req, res, [id]) => { const b = await jsonBody(req); return agent.jobRun(id, b.from || agent.resumeStep(id), notify, b.feedback, b.style); });
+route('DELETE', '/api/agent/jobs/:id/run', (req, res, [id]) => { agent.jobCancel(id); });
+route('GET', '/api/agent/jobs/:id/file/:name', (req, res, [id, name]) => serveFile(req, res, agent.jobFile(id, name)));
+route('GET', '/api/tiktok', () => tiktok.list());
+route('GET', '/api/tiktok/videos', () => tiktok.videos());
+route('POST', '/api/tiktok/channels', async (req) => (async () => { const b = await jsonBody(req); return tiktok.add(b.name, b.platform); })());
+route('PUT', '/api/tiktok/channels/:id', async (req, res, [id]) => tiktok.rename(id, (await jsonBody(req)).name));
+route('DELETE', '/api/tiktok/channels/:id', (req, res, [id]) => tiktok.remove(id));
+route('POST', '/api/tiktok/channels/:id/login', (req, res, [id]) => tiktok.openLogin(id));
+route('POST', '/api/tiktok/channels/:id/check', (req, res, [id]) => tiktok.check(id));
+route('POST', '/api/tiktok/post', async (req) => { const b = await jsonBody(req); return tiktok.post(b.name, b.caption, b.channels, notify); });
+route('DELETE', '/api/tiktok/post', () => { tiktok.cancel(); return {}; });
+route('GET', '/api/agent/exports/:name', (req, res, [name]) => serveFile(req, res, agent.exportFile(name)));
+
 route('GET', '/api/accounts', (req, res, p, q) => accounts.get(q.get('fresh') === '1'));
 route('GET', '/api/muse', () => muse.status());
 route('GET', '/api/muse/location', () => muse.location());
@@ -283,7 +317,7 @@ route('POST', '/api/devpublish', async (req) => {
 
 route('GET', '/api/version', () => update.status());
 route('POST', '/api/update', async () => {
-  const busy = () => exportJob || isProcessing() || auto.running() || working > 1; // 1 là chính yêu cầu này
+  const busy = () => exportJob || isProcessing() || auto.running() || agent.running() || tiktok.running() || working > 1; // 1 là chính yêu cầu này
   if (updating || busy()) throw new HttpError(409, 'Tool đang làm việc (xuất, xử lý video hoặc tạo giọng). Đợi xong rồi cập nhật.');
   updating = true;
   try { await update.apply(); }

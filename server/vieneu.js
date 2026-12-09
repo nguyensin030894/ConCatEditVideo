@@ -16,6 +16,7 @@ const LEGACY_PYTHON = path.join(LEGACY_HOME, '.venv', 'Scripts', 'python.exe');
 const LEGACY_PRESETS = path.join(LEGACY_HOME, '.venv', 'Lib', 'site-packages', 'vieneu', 'assets', 'voices_v3_turbo.json');
 const legacyAvailable = () => fs.existsSync(LEGACY_PYTHON);
 const PYTHON = () => (pyvoice.isInstalled() ? pyvoice.PYTHON : LEGACY_PYTHON);
+export const pythonPath = () => PYTHON(); // Video Agent dùng chung bộ giọng này
 const PRESETS = () => (pyvoice.isInstalled() ? pyvoice.PRESETS : LEGACY_PRESETS);
 const WORKER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'vieneu_worker.py');
 const PREFIX = 'vn:';

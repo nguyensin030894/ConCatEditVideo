@@ -14,6 +14,7 @@ const PYTHON = path.join(HOME, '.venv', 'Scripts', 'python.exe');
 const WORKER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'asr_worker.py');
 
 export const isAvailable = () => fs.existsSync(PYTHON);
+export const pythonPath = () => PYTHON; // Video Agent dùng chung Whisper này để kiểm tra giọng đọc
 
 // Chạy xong là thoát nên không chiếm RAM lâu. Mỗi lần chỉ nghe một đoạn.
 let queue = Promise.resolve();
